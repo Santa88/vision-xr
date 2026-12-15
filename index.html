@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v8 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v9 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -18,7 +18,7 @@
       text-align: center;
     }
     h1 { font-size: 1.8rem; margin-bottom: 8px; color: #38bdf8; }
-    .lead { color: #94a3b8; max-width: 600px; line-height: 1.5; margin-bottom: 22px; }
+    .lead { color: #94a3b8; max-width: 620px; line-height: 1.5; margin-bottom: 22px; }
     .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 24px; }
     button {
       padding: 15px 26px;
@@ -62,8 +62,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v8</h1>
-  <p class="lead">Дихоптический 3D-тренажёр для Meta Quest 3: ретро-бластер без лазера в тире, взрывы разноцветных мишеней, строгий 3D-перехват, калибровка призмы и релаксация.</p>
+  <h1>Vision Trainer XR v9</h1>
+  <p class="lead">Дихоптический 3D-тренажёр для Meta Quest 3: 8 модулей — Калибровка, Восьмёрка, Тир MFBF, Волна (Тир-2), 3D-перехват, Радар, Решётка Габора и Релаксация.</p>
 
   <div class="btn-row">
     <button id="btn-ar">Запустить в AR (в комнате)</button>
@@ -83,31 +83,15 @@
   </div>
 
   <div class="card">
-    <h3>Суть калибровки и режимов</h3>
-    <div class="mode-item">
-      <b>1. Калибровка (обязательный старт, 1–2 мин)</b>
-      <span>Рамку видят оба глаза, вертикальную линию — левый, горизонтальную — правый. Левым стиком сведи линии в ровный крест, а правым стиком уменьшай контраст сильного глаза, пока обе линии не будут видны стабильно без пропаданий.</span>
-    </div>
-    <div class="mode-item">
-      <b>2. «Восьмёрка» (разминка мышц, 2 мин)</b>
-      <span>Плавное слежение за сферой по траектории ∞. Голова неподвижна (работает гироскоп) — двигай только глазами. Снимает усталость и спазм.</span>
-    </div>
-    <div class="mode-item">
-      <b>3. «Тир MFBF» (Ретро-бластер без лазера, 4–5 мин)</b>
-      <span>Мишень видит только слабый глаз, прицел — только сильный. Лазер скрыт, чтобы не помогать целиться. 3 попадания подряд → контраст +5%, промах → -5%.</span>
-    </div>
-    <div class="mode-item">
-      <b>4. «3D-перехват» (глубина и стерео, 3–4 мин)</b>
-      <span>Из глубины летят 3D-кольца. Наведи луч и нажми курок ровно в момент, когда кольцо проходит через синюю контрольную рамку.</span>
-    </div>
-    <div class="mode-item">
-      <b>5. «Периферический радар» (периферия и саккады, 2–3 мин)</b>
-      <span>Смотри на белую точку в центре, не поворачивая головы. Заметь вспыхнувший сбоку маркер (виден слабому глазу), быстро отметь его курком и верни взгляд в центр.</span>
-    </div>
-    <div class="mode-item">
-      <b>6. «Релаксация (Даль)» (завершение сессии, 2–3 мин)</b>
-      <span>Сфера плавно уплывает вдаль на 7 м с мягкой дивергенцией (разведением осей глаз) под ритм дыхания и моргания.</span>
-    </div>
+    <h3>8 режимов тренировки</h3>
+    <div class="mode-item"><b>1. Калибровка</b><span>Сведи голубую и красную линии в крест (левый стик) и подбери контраст сильного глаза (правый стик).</span></div>
+    <div class="mode-item"><b>2. Восьмёрка</b><span>Плавное слежение глазами за сферой по траектории ∞ без поворота головы.</span></div>
+    <div class="mode-item"><b>3. Тир MFBF</b><span>Одиночная мишень (слабый глаз), прицел (сильный глаз), ретро-бластер без лазера.</span></div>
+    <div class="mode-item"><b>4. Волна (Тир-2)</b><span>Динамичный тир: 3 разноцветные мишени одновременно на разной глубине.</span></div>
+    <div class="mode-item"><b>5. 3D-перехват</b><span>Сбивай летящие из глубины кольца ровно в момент прохождения через синюю рамку.</span></div>
+    <div class="mode-item"><b>6. Радар</b><span>Смотри в центр, замечай маркер на периферии (слабый глаз) и сбивай его прицелом сильного глаза.</span></div>
+    <div class="mode-item"><b>7. Габор</b><span>Найди среди 4 решёток Габора ту, у которой угол полос совпадает с верхним образцом.</span></div>
+    <div class="mode-item"><b>8. Релаксация</b><span>Увод сферы вдаль на 7 м с мягкой дивергенцией под ритм дыхания и моргания.</span></div>
   </div>
 
   <script type="module">
@@ -119,7 +103,7 @@
     const MODE_GUIDES = {
       calibration: {
         title: 'КАЛИБРОВКА — настройка слияния глаз (1–2 мин)',
-        text: 'Рамка видна обоим глазам, голубая линия — левому, красная — правому. Левым стиком совмести линии в ровный крест (призма). Правым стиком снижай контраст сильного глаза, пока обе линии не станут видны одновременно и перестанут пропадать.'
+        text: 'Рамка видна обоим глазам, голубая линия — левому, красная — правому. Левым стиком совмести линии в ровный крест (призма). Правым стиком снижай контраст сильного глаза, пока обе линии не станут видны одновременно.'
       },
       figure8: {
         title: 'ВОСЬМЁРКА — разминка мышц и плавное слежение (2 мин)',
@@ -127,26 +111,34 @@
       },
       shooter: {
         title: 'ТИР MFBF — ретро-бластер, тренировка слабого глаза (4–5 мин)',
-        text: 'Мишень видит только слабый глаз, а кольцо прицела — только сильный (лазер отключён). Чтобы попасть, мозг обязан включить оба глаза одновременно. Лестница: 3 попадания подряд → контраст +5%, промах → -5%.'
+        text: 'Мишень видит только слабый глаз, а прицел — только сильный (лазер отключён). Чтобы попасть, мозг обязан включить оба глаза одновременно. Лестница: 3 попадания подряд → контраст +5%, промах → -5%.'
+      },
+      wave: {
+        title: 'ВОЛНА (ТИР-2) — 3 мишени одновременно на разной глубине (4–5 мин)',
+        text: 'Быстрый дихоптический тир с ретро-бластером: на экране сразу 3 плавающие цели. Сбивай их по очереди, пока не вышло время. В режиме «Оба (50/50)» цели распределяются между левым и правым глазом.'
       },
       intercept: {
         title: '3D-ПЕРЕХВАТ — стереозрение, оценка глубины и сведение (3–4 мин)',
-        text: 'Из глубины на тебя летят объёмные кольца. Наведи луч на кольцо и нажми курок ровно в тот момент, когда оно проходит сквозь синюю контрольную рамку. Если кольцо уже вышло за рамку — засчитывается промах.'
+        text: 'Из глубины на тебя летят объёмные кольца. Наведи луч на кольцо и нажми курок ровно в тот момент, когда оно проходит сквозь синюю контрольную рамку. Если кольцо уже вышло за рамку — промах.'
       },
       radar: {
-        title: 'ПЕРИФЕРИЧЕСКИЙ РАДАР — боковое зрение и быстрые саккады (2–3 мин)',
-        text: 'Держи голову ровно и смотри на белую точку в центре. Когда сбоку вспыхнет маркер (виден слабому глазу), быстро переведи взгляд, сбей его курком и верни взгляд обратно на зелёную точку в центре.'
+        title: 'ПЕРИФЕРИЧЕСКИЙ РАДАР — боковое зрение и саккады (2–3 мин)',
+        text: 'Держи голову ровно и смотри в центр. Боковой маркер виден слабому глазу, а прицел — сильному (с твоим контрастом). Быстро заметь маркер, сбей его курком и верни взгляд на зелёную точку в центре.'
+      },
+      gabor: {
+        title: 'ГАБОР — тренировка зрительной коры и контрастности (3–4 мин)',
+        text: 'Сверху показан образец решётки Габора. Ниже — 4 решётки (видны слабому глазу). Найди ту, у которой угол наклона полос точно совпадает с образцом, и выстрели в неё. Прицел виден сильному глазу.'
       },
       relax: {
         title: 'РЕЛАКСАЦИЯ (ДАЛЬ) — снятие напряжения и дивергенция (2–3 мин)',
-        text: 'Сфера плавно уплывает вдаль на 7 м и мягко разводит оси глаз, помогая снять спазм сведения и аккомодации. Следуй подсказкам дыхания сверху: вдох 4с (вдаль) → выдох 6с (расслабь глаза) → мягкое моргание 6с → возврат.'
+        text: 'Сфера плавно уплывает вдаль на 7 м и мягко разводит оси глаз, помогая снять спазм сведения и аккомодации. Следуй подсказкам дыхания сверху: вдох 4с → выдох 6с → мягкое моргание 6с → возврат.'
       }
     };
 
     // =========================================================================
-    // 2. СОСТОЯНИЕ И СОХРАНЕНИЕ В LOCALSTORAGE
+    // 2. СОСТОЯНИЕ И СОХРАНЕНИЕ
     // =========================================================================
-    const STORAGE_KEY = 'quest3_vision_trainer_v8';
+    const STORAGE_KEY = 'quest3_vision_trainer_v9';
     const defaultState = {
       mode: 'calibration',
       eyeMode: 'right',
@@ -163,8 +155,8 @@
     try {
       const saved = JSON.parse(
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem('quest3_vision_trainer_v7') ||
-        localStorage.getItem('quest3_vision_trainer_v6')
+        localStorage.getItem('quest3_vision_trainer_v8') ||
+        localStorage.getItem('quest3_vision_trainer_v7')
       );
       if (saved) {
         state.eyeMode = saved.eyeMode || 'right';
@@ -188,7 +180,7 @@
     }
 
     // =========================================================================
-    // 3. ВИБРООТКЛИК И WEB AUDIO API
+    // 3. ВИБРООТКЛИК, ЛЕСТНИЦА И ЗВУК
     // =========================================================================
     let renderer = null;
     let currentRendererAlpha = null;
@@ -301,7 +293,7 @@
     };
 
     // =========================================================================
-    // 4. THREE.JS СЦЕНА И ОСВЕЩЕНИЕ
+    // 4. СЦЕНА И ОСВЕЩЕНИЕ
     // =========================================================================
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 60);
@@ -333,7 +325,7 @@
     workspace.add(vrGrid);
 
     // =========================================================================
-    // 5. СИСТЕМА 3D-ВЗРЫВОВ ПРИ ПОПАДАНИИ В ТИРЕ
+    // 5. СИСТЕМА 3D-ВЗРЫВОВ
     // =========================================================================
     const explosionsGroup = new THREE.Group();
     workspace.add(explosionsGroup);
@@ -346,7 +338,7 @@
         const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1.0 });
         const mesh = new THREE.Mesh(shardGeo, mat);
         mesh.position.copy(localPos);
-        mesh.layers.set(0); // вспышка видна обоим глазам как награда
+        mesh.layers.set(0);
         const vel = new THREE.Vector3(
           (Math.random() - 0.5) * 2.2,
           (Math.random() - 0.5) * 2.2,
@@ -382,8 +374,17 @@
       }
     }
 
+    const TARGET_PALETTE = [
+      { color: 0xf59e0b, emissive: 0x78350f },
+      { color: 0xec4899, emissive: 0x831843 },
+      { color: 0x84cc16, emissive: 0x365314 },
+      { color: 0x06b6d4, emissive: 0x164e63 },
+      { color: 0xa855f7, emissive: 0x4c1d95 },
+      { color: 0xf97316, emissive: 0x7c2d12 }
+    ];
+
     // =========================================================================
-    // 6. МОДУЛЬ 0: КАЛИБРОВОЧНЫЙ КРЕСТ
+    // 6. МОДУЛЬ 0: КАЛИБРОВКА
     // =========================================================================
     const calibGroup = new THREE.Group();
     calibGroup.position.set(0, 0, -2.0);
@@ -424,21 +425,12 @@
     let headTurnedWarning = false;
 
     // =========================================================================
-    // 8. МОДУЛЬ 2: ДИХОПТИЧЕСКИЙ 3D-ТИР (РАЗНОЦВЕТНЫЕ МИШЕНИ + ВЗРЫВ)
+    // 8. МОДУЛЬ 2: «ТИР MFBF» (ОДИНОЧНАЯ ЦЕЛЬ)
     // =========================================================================
     const shooterGroup = new THREE.Group();
     workspace.add(shooterGroup);
 
-    const TARGET_PALETTE = [
-      { color: 0xf59e0b, emissive: 0x78350f }, // янтарный
-      { color: 0xec4899, emissive: 0x831843 }, // розовый
-      { color: 0x84cc16, emissive: 0x365314 }, // лайм
-      { color: 0x06b6d4, emissive: 0x164e63 }, // бирюзовый
-      { color: 0xa855f7, emissive: 0x4c1d95 }, // фиолетовый
-      { color: 0xf97316, emissive: 0x7c2d12 }  // оранжевый
-    ];
     let lastColorIdx = -1;
-
     const targetHolder = new THREE.Group();
     const targetMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.28 });
     const targetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 24), targetMat);
@@ -455,7 +447,6 @@
       else if (state.eyeMode === 'left') shooterState.targetEye = 1;
       else shooterState.targetEye = Math.random() < 0.5 ? 1 : 2;
 
-      // Новый цвет для каждой мишени (не повторяет предыдущий)
       let idx = Math.floor(Math.random() * TARGET_PALETTE.length);
       if (idx === lastColorIdx) idx = (idx + 1) % TARGET_PALETTE.length;
       lastColorIdx = idx;
@@ -487,14 +478,76 @@
     }
 
     // =========================================================================
-    // 9. МОДУЛЬ 3: «3D-ПЕРЕХВАТ» (СТРОГАЯ ЗОНА ПОСЛЕ РАМКИ)
+    // 9. МОДУЛЬ 3: «ВОЛНА (ТИР-2)» — 3 ЦЕЛИ ОДНОВРЕМЕННО
+    // =========================================================================
+    const waveGroup = new THREE.Group();
+    workspace.add(waveGroup);
+
+    const waveTargets = [];
+    const waveSphereGeo = new THREE.SphereGeometry(0.082, 22, 22);
+    const waveRingGeo = new THREE.TorusGeometry(0.105, 0.012, 10, 24);
+
+    for (let i = 0; i < 3; i++) {
+      const holder = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x164e63, roughness: 0.28 });
+      const mesh = new THREE.Mesh(waveSphereGeo, mat);
+      const ring = new THREE.Mesh(waveRingGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      holder.add(mesh, ring);
+      waveGroup.add(holder);
+      waveTargets.push({
+        holder, mesh, ring, mat,
+        vel: new THREE.Vector3(),
+        life: 0,
+        maxLife: 5.5,
+        colorHex: 0x06b6d4,
+        eye: 2
+      });
+    }
+
+    function respawnWaveSlot(slot, idx) {
+      if (state.eyeMode === 'right') slot.eye = 2;
+      else if (state.eyeMode === 'left') slot.eye = 1;
+      else slot.eye = Math.random() < 0.5 ? 1 : 2;
+
+      const pal = TARGET_PALETTE[Math.floor(Math.random() * TARGET_PALETTE.length)];
+      slot.mat.color.setHex(pal.color);
+      slot.mat.emissive.setHex(pal.emissive);
+      slot.colorHex = pal.color;
+
+      slot.mesh.layers.set(slot.eye);
+      slot.ring.layers.set(slot.eye);
+
+      // Разносим 3 мишени по горизонтали (левая, центр, правая), чтобы не слипались
+      const baseX = (idx - 1) * 0.52 + (Math.random() - 0.5) * 0.25;
+      const y = (Math.random() - 0.5) * 0.55;
+      const z = -1.75 - Math.random() * 0.65;
+      slot.holder.position.set(baseX, y, z);
+
+      if ((state.eyeMode === 'right' && slot.eye === 2) ||
+          (state.eyeMode === 'left' && slot.eye === 1)) {
+        slot.holder.position.x += state.prismX;
+        slot.holder.position.y += state.prismY;
+      }
+
+      slot.vel.set((Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.18, 0);
+      slot.life = 0;
+      slot.holder.visible = true;
+    }
+
+    function spawnAllWaveTargets() {
+      waveTargets.forEach((slot, idx) => respawnWaveSlot(slot, idx));
+      updateReticleLayer();
+    }
+
+    // =========================================================================
+    // 10. МОДУЛЬ 4: «3D-ПЕРЕХВАТ»
     // =========================================================================
     const interceptGroup = new THREE.Group();
     workspace.add(interceptGroup);
 
     const INTERCEPT_PLANE_Z = -1.6;
-    const INTERCEPT_BEFORE_TOL = 0.20; // допуск до рамки (20 см)
-    const INTERCEPT_AFTER_TOL = 0.10;  // строгий допуск после рамки (10 см)
+    const INTERCEPT_BEFORE_TOL = 0.20;
+    const INTERCEPT_AFTER_TOL = 0.10;
 
     const planeFrameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
     const planeFrame = new THREE.LineSegments(
@@ -554,7 +607,7 @@
     }
 
     // =========================================================================
-    // 10. МОДУЛЬ 4: «ПЕРИФЕРИЧЕСКИЙ РАДАР»
+    // 11. МОДУЛЬ 5: «ПЕРИФЕРИЧЕСКИЙ РАДАР» (ПРИЦЕЛ НА СИЛЬНОМ ГЛАЗУ)
     // =========================================================================
     const radarGroup = new THREE.Group();
     workspace.add(radarGroup);
@@ -628,10 +681,122 @@
       radarState.life = 0;
       radarState.active = true;
       radarTargetHolder.visible = true;
+      updateReticleLayer();
     }
 
     // =========================================================================
-    // 11. МОДУЛЬ 5: «РЕЛАКСАЦИЯ (ДАЛЬ)»
+    // 12. МОДУЛЬ 6: «РЕШЁТКА ГАБОРА» (ОХОТА ЗА СОВПАДАЮЩИМ УГЛОМ)
+    // =========================================================================
+    const gaborGroup = new THREE.Group();
+    workspace.add(gaborGroup);
+
+    function createGaborTexture(angleDeg, freq = 5.5) {
+      const size = 160;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const d = img.data;
+      const rad = THREE.MathUtils.degToRad(angleDeg);
+      const cosA = Math.cos(rad);
+      const sinA = Math.sin(rad);
+      const sigma = 0.28;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const nx = (x / size) * 2 - 1;
+          const ny = (y / size) * 2 - 1;
+          const r2 = nx * nx + ny * ny;
+          const idx = (y * size + x) * 4;
+          if (r2 > 0.96) {
+            d[idx + 3] = 0;
+          } else {
+            const gauss = Math.exp(-r2 / (2 * sigma * sigma));
+            const rotX = nx * cosA + ny * sinA;
+            const wave = Math.cos(2 * Math.PI * freq * rotX);
+            const val = Math.round(128 + 127 * wave * gauss);
+            d[idx] = val;
+            d[idx + 1] = val;
+            d[idx + 2] = val;
+            d[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const GABOR_ANGLES = [0, 45, 90, 135];
+    const gaborTextures = GABOR_ANGLES.map(a => createGaborTexture(a));
+
+    // Образец сверху (Layer 0 — оба глаза)
+    const gaborRefMat = new THREE.MeshBasicMaterial({ map: gaborTextures[0], transparent: true, alphaTest: 0.05 });
+    const gaborRefMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), gaborRefMat);
+    gaborRefMesh.position.set(0, 0.27, -2.0);
+    gaborRefMesh.layers.set(0);
+
+    const gaborRefRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.125, 0.136, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+    );
+    gaborRefRing.position.set(0, 0.27, -1.998);
+    gaborRefRing.layers.set(0);
+    gaborGroup.add(gaborRefMesh, gaborRefRing);
+
+    // 4 кандидата внизу (слабый глаз / 50-50)
+    const gaborChoices = [];
+    for (let i = 0; i < 4; i++) {
+      const mat = new THREE.MeshBasicMaterial({ map: gaborTextures[i], transparent: true, alphaTest: 0.05 });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), mat);
+      const border = new THREE.Mesh(
+        new THREE.RingGeometry(0.132, 0.142, 32),
+        new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide })
+      );
+      const holder = new THREE.Group();
+      holder.add(mesh, border);
+      gaborGroup.add(holder);
+      gaborChoices.push({ holder, mesh, border, mat, angleIdx: i });
+    }
+
+    const gaborState = { targetAngleIdx: 0, targetEye: 2 };
+
+    function spawnGaborRound() {
+      if (state.eyeMode === 'right') gaborState.targetEye = 2;
+      else if (state.eyeMode === 'left') gaborState.targetEye = 1;
+      else gaborState.targetEye = Math.random() < 0.5 ? 1 : 2;
+
+      gaborState.targetAngleIdx = Math.floor(Math.random() * 4);
+      gaborRefMat.map = gaborTextures[gaborState.targetAngleIdx];
+      gaborRefMat.needsUpdate = true;
+
+      // Перемешиваем 4 угла для нижнего ряда
+      const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      const xs = [-0.54, -0.18, 0.18, 0.54];
+
+      gaborChoices.forEach((item, i) => {
+        item.angleIdx = order[i];
+        item.mat.map = gaborTextures[order[i]];
+        item.mat.needsUpdate = true;
+        item.mesh.layers.set(gaborState.targetEye);
+        item.border.layers.set(gaborState.targetEye);
+
+        let px = xs[i];
+        let py = -0.05;
+        if ((state.eyeMode === 'right' && gaborState.targetEye === 2) ||
+            (state.eyeMode === 'left' && gaborState.targetEye === 1)) {
+          px += state.prismX;
+          py += state.prismY;
+        }
+        item.holder.position.set(px, py, -2.0);
+      });
+      updateReticleLayer();
+    }
+
+    // =========================================================================
+    // 13. МОДУЛЬ 7: «РЕЛАКСАЦИЯ (ДАЛЬ)»
     // =========================================================================
     const relaxGroup = new THREE.Group();
     workspace.add(relaxGroup);
@@ -691,7 +856,7 @@
     }
 
     // =========================================================================
-    // 12. СТАБИЛЬНОЕ HD 3D-МЕНЮ И HUD
+    // 14. СТАБИЛЬНОЕ HD 3D-МЕНЮ (2 РЯДА ПО 4 РЕЖИМА) И HUD
     // =========================================================================
     const MENU_W = 1024;
     const MENU_H = 840;
@@ -720,27 +885,33 @@
     let hoveredBtnId = null;
 
     const menuButtons = [
-      { id: 'mode_calibration', label: 'Калибровка',  x: 28,  y: 96, w: 152, h: 66 },
-      { id: 'mode_figure8',     label: 'Восьмёрка',   x: 191, y: 96, w: 152, h: 66 },
-      { id: 'mode_shooter',     label: 'Тир MFBF',    x: 354, y: 96, w: 152, h: 66 },
-      { id: 'mode_intercept',   label: '3D-перехват', x: 517, y: 96, w: 152, h: 66 },
-      { id: 'mode_radar',       label: 'Радар',       x: 680, y: 96, w: 152, h: 66 },
-      { id: 'mode_relax',       label: 'Релаксация',  x: 843, y: 96, w: 153, h: 66 },
+      // Ряд 1 (4 модуля)
+      { id: 'mode_calibration', label: 'Калибровка',    x: 28,  y: 88,  w: 232, h: 56 },
+      { id: 'mode_figure8',     label: 'Восьмёрка',     x: 273, y: 88,  w: 232, h: 56 },
+      { id: 'mode_shooter',     label: 'Тир MFBF',      x: 518, y: 88,  w: 232, h: 56 },
+      { id: 'mode_wave',        label: 'Волна (Тир-2)', x: 763, y: 88,  w: 233, h: 56 },
+      // Ряд 2 (4 модуля)
+      { id: 'mode_intercept',   label: '3D-перехват',   x: 28,  y: 154, w: 232, h: 56 },
+      { id: 'mode_radar',       label: 'Радар',         x: 273, y: 154, w: 232, h: 56 },
+      { id: 'mode_gabor',       label: 'Габор',         x: 518, y: 154, w: 232, h: 56 },
+      { id: 'mode_relax',       label: 'Релаксация',    x: 763, y: 154, w: 233, h: 56 },
 
-      { id: 'eye_right', label: 'Слабый: Правый', x: 28,  y: 186, w: 314, h: 60 },
-      { id: 'eye_left',  label: 'Слабый: Левый',  x: 355, y: 186, w: 314, h: 60 },
-      { id: 'eye_both',  label: 'Оба (50/50)',    x: 682, y: 186, w: 314, h: 60 },
+      // Выбор глаза
+      { id: 'eye_right', label: 'Слабый: Правый', x: 28,  y: 228, w: 314, h: 54 },
+      { id: 'eye_left',  label: 'Слабый: Левый',  x: 355, y: 228, w: 314, h: 54 },
+      { id: 'eye_both',  label: 'Оба (50/50)',    x: 682, y: 228, w: 314, h: 54 },
 
-      { id: 'contrast_minus', label: 'Контраст  −5%', x: 28,  y: 270, w: 222, h: 60 },
-      { id: 'contrast_plus',  label: 'Контраст  +5%', x: 264, y: 270, w: 222, h: 60 },
+      // Контраст и призма
+      { id: 'contrast_minus', label: 'Контраст  −5%', x: 28,  y: 296, w: 222, h: 54 },
+      { id: 'contrast_plus',  label: 'Контраст  +5%', x: 264, y: 296, w: 222, h: 54 },
+      { id: 'prism_left',     label: '◄ X', x: 534, y: 296, w: 108, h: 54 },
+      { id: 'prism_right',    label: 'X ►', x: 652, y: 296, w: 108, h: 54 },
+      { id: 'prism_up',       label: '▲ Y', x: 770, y: 296, w: 108, h: 54 },
+      { id: 'prism_down',     label: '▼ Y', x: 888, y: 296, w: 108, h: 54 },
 
-      { id: 'prism_left',  label: '◄ X', x: 534, y: 270, w: 108, h: 60 },
-      { id: 'prism_right', label: 'X ►', x: 652, y: 270, w: 108, h: 60 },
-      { id: 'prism_up',    label: '▲ Y', x: 770, y: 270, w: 108, h: 60 },
-      { id: 'prism_down',  label: '▼ Y', x: 888, y: 270, w: 108, h: 60 },
-
-      { id: 'toggle_run',  label: 'СТАРТ / ПАУЗА (A)', x: 28,  y: 356, w: 458, h: 66 },
-      { id: 'prism_reset', label: 'Сброс призмы (L3)', x: 534, y: 356, w: 462, h: 66 }
+      // Старт / Сброс
+      { id: 'toggle_run',  label: 'СТАРТ / ПАУЗА (A)', x: 28,  y: 364, w: 458, h: 60 },
+      { id: 'prism_reset', label: 'Сброс призмы (L3)', x: 534, y: 364, w: 462, h: 60 }
     ];
 
     function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 2) {
@@ -779,25 +950,25 @@
       accentGrad.addColorStop(0, '#38bdf8');
       accentGrad.addColorStop(0.5, '#10b981');
       accentGrad.addColorStop(1, '#818cf8');
-      drawRoundedRect(mCtx, 28, 22, 968, 4, 2, accentGrad, null);
+      drawRoundedRect(mCtx, 28, 20, 968, 4, 2, accentGrad, null);
 
       mCtx.fillStyle = '#f8fafc';
-      mCtx.font = '700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      mCtx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       mCtx.textAlign = 'left';
       mCtx.textBaseline = 'alphabetic';
-      mCtx.fillText('VISION TRAINER XR', 28, 66);
+      mCtx.fillText('VISION TRAINER XR', 28, 62);
 
-      drawRoundedRect(mCtx, 332, 41, 56, 30, 8, 'rgba(56, 189, 248, 0.18)', '#38bdf8', 1.5);
+      drawRoundedRect(mCtx, 314, 38, 54, 28, 8, 'rgba(56, 189, 248, 0.18)', '#38bdf8', 1.5);
       mCtx.fillStyle = '#38bdf8';
       mCtx.font = '700 18px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v8', 360, 56);
+      mCtx.fillText('v9', 341, 52);
 
       mCtx.fillStyle = '#94a3b8';
-      mCtx.font = '500 20px sans-serif';
+      mCtx.font = '500 19px sans-serif';
       mCtx.textAlign = 'right';
-      mCtx.fillText('Кнопка B — скрыть / показать меню', 996, 58);
+      mCtx.fillText('Кнопка B — скрыть / показать меню', 996, 54);
 
       menuButtons.forEach(btn => {
         const active =
@@ -820,39 +991,37 @@
           stroke = '#7dd3fc';
         }
 
-        drawRoundedRect(mCtx, btn.x, btn.y, btn.w, btn.h, 14, fill, stroke, hovered ? 3 : 2);
+        drawRoundedRect(mCtx, btn.x, btn.y, btn.w, btn.h, 12, fill, stroke, hovered ? 3 : 2);
         mCtx.fillStyle = textCol;
-        mCtx.font = btn.id.startsWith('mode_')
-          ? '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-          : '700 23px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        mCtx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         mCtx.textAlign = 'center';
         mCtx.textBaseline = 'middle';
         mCtx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2);
       });
 
-      drawRoundedRect(mCtx, 28, 442, 968, 46, 12, 'rgba(30, 41, 59, 0.85)', '#334155', 1.5);
+      drawRoundedRect(mCtx, 28, 438, 968, 44, 12, 'rgba(30, 41, 59, 0.85)', '#334155', 1.5);
       mCtx.fillStyle = '#f1f5f9';
-      mCtx.font = '600 22px sans-serif';
+      mCtx.font = '600 21px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
       const pX = (state.prismX * 100).toFixed(1);
       const pY = (state.prismY * 100).toFixed(1);
       mCtx.fillText(
         `Контраст: ${state.eyeMode === 'both' ? '100%' : state.contrast + '%'}    •    Призма: X=${pX} см, Y=${pY} см    •    Рекорд: ${state.bestContrast}%`,
-        512, 465
+        512, 460
       );
 
       const guide = MODE_GUIDES[state.mode];
-      drawRoundedRect(mCtx, 28, 506, 968, 258, 16, 'rgba(15, 23, 42, 0.92)', '#1e3a5f', 2);
+      drawRoundedRect(mCtx, 28, 496, 968, 270, 16, 'rgba(15, 23, 42, 0.92)', '#1e3a5f', 2);
       mCtx.fillStyle = '#38bdf8';
       mCtx.font = '700 23px sans-serif';
       mCtx.textAlign = 'left';
       mCtx.textBaseline = 'alphabetic';
-      mCtx.fillText(guide.title, 52, 546);
+      mCtx.fillText(guide.title, 52, 536);
 
       mCtx.fillStyle = '#e2e8f0';
       mCtx.font = '400 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      drawWrappedText(mCtx, guide.text, 52, 588, 920, 33);
+      drawWrappedText(mCtx, guide.text, 52, 578, 920, 33);
 
       mCtx.fillStyle = '#64748b';
       mCtx.font = '500 19px sans-serif';
@@ -910,15 +1079,17 @@
           calibration: 'Калибровка',
           figure8: 'Восьмёрка',
           shooter: 'Тир MFBF',
+          wave: 'Волна (Тир-2)',
           intercept: '3D-перехват',
           radar: 'Радар',
+          gabor: 'Габор',
           relax: 'Релаксация (Даль)'
         };
         const eyeNames = { right: 'Правый', left: 'Левый', both: 'Оба 50/50' };
         let extra = state.running ? 'Идёт упражнение' : 'Пауза (жми A)';
         if (state.mode === 'relax') {
           extra = state.running ? relaxPhaseText : 'Нажми A для запуска релаксации';
-        } else if (['shooter', 'intercept', 'radar'].includes(state.mode)) {
+        } else if (['shooter', 'wave', 'intercept', 'radar', 'gabor'].includes(state.mode)) {
           extra = `Серия: ${stats.streak}/3   •   Попадания: ${stats.hits}` + (state.feedbackText ? `   •   ${state.feedbackText}` : '');
         }
 
@@ -933,11 +1104,11 @@
     }
 
     // =========================================================================
-    // 13. РЕТРО-БЛАСТЕР (ПРИПОДНЯТА ЗАДНЯЯ ЧАСТЬ НА УРОВЕНЬ РУКИ)
+    // 15. РЕТРО-БЛАСТЕР И УЛУЧШЕННЫЙ ПРИЦЕЛ
     // =========================================================================
     const BASE_PISTOL_Y = 0.008;
     const BASE_PISTOL_Z = 0.055;
-    const BASE_PISTOL_ROT_X = -0.11; // приподнимает заднюю часть на уровень кисти
+    const BASE_PISTOL_ROT_X = -0.11;
 
     function buildRetroRaygun() {
       const root = new THREE.Group();
@@ -948,29 +1119,14 @@
 
       const redGlossMat = new THREE.MeshStandardMaterial({ color: 0xe62020, roughness: 0.28, metalness: 0.12 });
       const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65, metalness: 0.15 });
-      const cyanDiscMat = new THREE.MeshStandardMaterial({
-        color: 0x7dd3fc,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.55,
-        roughness: 0.2,
-        metalness: 0.1
-      });
-      const yellowGlowMat = new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
-        emissive: 0xca8a04,
-        emissiveIntensity: 0.5,
-        roughness: 0.3
-      });
+      const cyanDiscMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.1 });
+      const yellowGlowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.5, roughness: 0.3 });
 
       const bodyPts = [
-        new THREE.Vector2(0.002, -0.105),
-        new THREE.Vector2(0.024, -0.088),
-        new THREE.Vector2(0.044, -0.045),
-        new THREE.Vector2(0.054,  0.015),
-        new THREE.Vector2(0.056,  0.068),
-        new THREE.Vector2(0.050,  0.095),
-        new THREE.Vector2(0.048,  0.102),
-        new THREE.Vector2(0.002,  0.102)
+        new THREE.Vector2(0.002, -0.105), new THREE.Vector2(0.024, -0.088),
+        new THREE.Vector2(0.044, -0.045), new THREE.Vector2(0.054,  0.015),
+        new THREE.Vector2(0.056,  0.068), new THREE.Vector2(0.050,  0.095),
+        new THREE.Vector2(0.048,  0.102), new THREE.Vector2(0.002,  0.102)
       ];
       const bodyGeo = new THREE.LatheGeometry(bodyPts, 32);
       bodyGeo.rotateX(-Math.PI / 2);
@@ -987,13 +1143,7 @@
       finShape.quadraticCurveTo(0.02, 0.055, 0.075, 0.042);
       finShape.quadraticCurveTo(0.05, 0.012, 0.065, -0.015);
       finShape.closePath();
-      const finGeo = new THREE.ExtrudeGeometry(finShape, {
-        depth: 0.012,
-        bevelEnabled: true,
-        bevelThickness: 0.004,
-        bevelSize: 0.004,
-        bevelSegments: 4
-      });
+      const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4 });
       finGeo.rotateY(-Math.PI / 2);
       const finMesh = new THREE.Mesh(finGeo, redGlossMat);
       finMesh.position.set(0.006, 0.036, 0.025);
@@ -1015,11 +1165,7 @@
       barrelRod.position.set(0, 0.02, -0.195);
       model.add(barrelRod);
 
-      [
-        { z: -0.155, r: 0.046 },
-        { z: -0.188, r: 0.039 },
-        { z: -0.218, r: 0.031 }
-      ].forEach(d => {
+      [{ z: -0.155, r: 0.046 }, { z: -0.188, r: 0.039 }, { z: -0.218, r: 0.031 }].forEach(d => {
         const disc = new THREE.Mesh(new THREE.CylinderGeometry(d.r, d.r, 0.007, 28), cyanDiscMat);
         disc.rotation.x = Math.PI / 2;
         disc.position.set(0, 0.02, d.z);
@@ -1035,11 +1181,9 @@
       const gripGroup = new THREE.Group();
       gripGroup.position.set(0, -0.055, -0.015);
       gripGroup.rotation.x = 0.25;
-
       const gripCore = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.035, 0.135, 24), redGlossMat);
       gripCore.scale.set(0.82, 1, 1.25);
       gripGroup.add(gripCore);
-
       for (let i = 0; i < 5; i++) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.031 + i * 0.0012, 0.003, 8, 24), darkTrimMat);
         ring.rotation.x = Math.PI / 2;
@@ -1047,7 +1191,6 @@
         ring.position.y = 0.035 - i * 0.02;
         gripGroup.add(ring);
       }
-
       const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.038, 20, 14), redGlossMat);
       pommel.scale.set(0.86, 0.38, 1.28);
       pommel.position.y = -0.068;
@@ -1060,14 +1203,8 @@
       model.add(trigger);
 
       const flash = new THREE.Group();
-      const flashCore = new THREE.Mesh(
-        new THREE.SphereGeometry(0.028, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
-      );
-      const flashOuter = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
-      );
+      const flashCore = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }));
+      const flashOuter = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 }));
       flash.add(flashCore, flashOuter);
       flash.position.set(0, 0.02, -0.295);
       flash.visible = false;
@@ -1112,9 +1249,13 @@
     menuCursor.traverse(o => o.layers.set(0));
     menuCursor.visible = false;
 
+    // Улучшенный прицел: более толстое кольцо + центральная точка (читается даже на 10% контраста)
     const reticleMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
-    const reticleMesh = new THREE.Mesh(new THREE.RingGeometry(0.025, 0.04, 24), reticleMat);
-    reticleMesh.position.set(0, 0, -2.0);
+    const reticleGroup = new THREE.Group();
+    const reticleRing = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.044, 28), reticleMat);
+    const reticleDot = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16), reticleMat);
+    reticleGroup.add(reticleRing, reticleDot);
+    reticleGroup.position.set(0, 0, -2.0);
 
     let controller0 = null;
     let controller1 = null;
@@ -1124,36 +1265,51 @@
     function attachRightTools(ctrl) {
       rightController = ctrl;
       ctrl.add(rayLine);
-      ctrl.add(reticleMesh);
+      ctrl.add(reticleGroup);
       ctrl.add(menuCursor);
       ctrl.add(pistolPivot);
     }
 
+    function setReticleLayerAll(layer) {
+      reticleRing.layers.set(layer);
+      reticleDot.layers.set(layer);
+    }
+
     function updateReticleLayer() {
-      pistolPivot.visible = (state.mode === 'shooter');
+      const isGunMode = (state.mode === 'shooter' || state.mode === 'wave');
+      pistolPivot.visible = isGunMode;
+
+      // Минимальный порог прозрачности прицела 0.25, чтобы он не пропадал полностью на 10%
+      const strongEyeOpacity = state.eyeMode === 'both' ? 0.92 : (0.22 + (state.contrast / 100) * 0.78);
+      const strongLayer = (state.eyeMode === 'right') ? 1 : (state.eyeMode === 'left' ? 2 : 0);
+
       if (state.mode === 'shooter' && state.running) {
-        reticleMesh.layers.set(shooterState.targetEye === 2 ? 1 : 2);
-        reticleMat.opacity = state.eyeMode === 'both' ? 0.9 : (state.contrast / 100);
-        reticleMesh.position.z = -2.0;
-        rayMat.color.setHex(0x38bdf8);
-        rayMat.opacity = 0.55;
+        setReticleLayerAll(shooterState.targetEye === 2 ? 1 : 2);
+        reticleMat.opacity = strongEyeOpacity;
+        reticleGroup.position.z = -2.0;
+      } else if (state.mode === 'wave' && state.running) {
+        setReticleLayerAll(strongLayer);
+        reticleMat.opacity = strongEyeOpacity;
+        reticleGroup.position.z = -2.0;
+      } else if (state.mode === 'radar' && state.running) {
+        setReticleLayerAll(radarState.targetEye === 2 ? 1 : 2);
+        reticleMat.opacity = strongEyeOpacity;
+        reticleGroup.position.z = -2.0;
+      } else if (state.mode === 'gabor' && state.running) {
+        setReticleLayerAll(gaborState.targetEye === 2 ? 1 : 2);
+        reticleMat.opacity = strongEyeOpacity;
+        reticleGroup.position.z = -2.0;
       } else if (state.mode === 'intercept' && state.running) {
-        reticleMesh.layers.set(0);
+        setReticleLayerAll(0);
         reticleMat.opacity = 0.75;
-        reticleMesh.position.z = INTERCEPT_PLANE_Z;
-        rayMat.color.setHex(0x38bdf8);
-        rayMat.opacity = 0.55;
+        reticleGroup.position.z = INTERCEPT_PLANE_Z;
       } else if (state.mode === 'relax') {
-        reticleMesh.layers.set(0);
+        setReticleLayerAll(0);
         reticleMat.opacity = 0.0;
-        rayMat.color.setHex(0x2dd4bf);
-        rayMat.opacity = state.menuVisible ? 0.45 : 0.0;
       } else {
-        reticleMesh.layers.set(0);
+        setReticleLayerAll(0);
         reticleMat.opacity = 0.75;
-        reticleMesh.position.z = -2.0;
-        rayMat.color.setHex(0x38bdf8);
-        rayMat.opacity = 0.6;
+        reticleGroup.position.z = -2.0;
       }
     }
 
@@ -1162,12 +1318,12 @@
 
     function updatePointerOnMenu() {
       if (!rightController) return;
-      const hideLaserInShooter = (state.mode === 'shooter');
+      const hideLaser = (state.mode === 'shooter' || state.mode === 'wave' || state.mode === 'relax');
 
       if (!state.menuVisible) {
         menuCursor.visible = false;
-        reticleMesh.visible = (state.mode !== 'relax');
-        rayLine.visible = !hideLaserInShooter && (state.mode !== 'relax');
+        reticleGroup.visible = (state.mode !== 'relax');
+        rayLine.visible = !hideLaser;
         rayLine.scale.z = (state.mode === 'intercept') ? 4.2 : 2.6;
         if (hoveredBtnId !== null) { hoveredBtnId = null; drawMenu(); }
         return;
@@ -1181,11 +1337,11 @@
       const hits = raycaster.intersectObject(menuMesh);
       if (hits.length > 0) {
         const hit = hits[0];
-        rayLine.visible = true; // при наведении на меню луч всегда виден
+        rayLine.visible = true;
         rayLine.scale.z = hit.distance;
         menuCursor.position.set(0, 0, -(hit.distance - 0.008));
         menuCursor.visible = true;
-        reticleMesh.visible = false;
+        reticleGroup.visible = false;
 
         const cx = hit.uv.x * MENU_W;
         const cy = (1 - hit.uv.y) * MENU_H;
@@ -1202,8 +1358,8 @@
         }
       } else {
         menuCursor.visible = false;
-        reticleMesh.visible = (state.mode !== 'relax');
-        rayLine.visible = !hideLaserInShooter && (state.mode !== 'relax');
+        reticleGroup.visible = (state.mode !== 'relax');
+        rayLine.visible = !hideLaser;
         rayLine.scale.z = (state.mode === 'intercept') ? 4.2 : 2.6;
         if (hoveredBtnId !== null) {
           hoveredBtnId = null;
@@ -1248,6 +1404,21 @@
           staircaseMiss('Мимо цели');
         }
         spawnShooterTarget();
+      } else if (state.mode === 'wave') {
+        triggerPistolShot();
+        const meshes = waveTargets.map(s => s.mesh);
+        const hits = raycaster.intersectObjects(meshes);
+        if (hits.length > 0) {
+          const hitMesh = hits[0].object;
+          const idx = waveTargets.findIndex(s => s.mesh === hitMesh);
+          if (idx !== -1) {
+            spawnExplosion(waveTargets[idx].holder.position, waveTargets[idx].colorHex);
+            staircaseHit('Есть!');
+            respawnWaveSlot(waveTargets[idx], idx);
+          }
+        } else {
+          staircaseMiss('Мимо');
+        }
       } else if (state.mode === 'intercept' && interceptState.active) {
         const hits = raycaster.intersectObject(interceptHitbox);
         if (hits.length > 0) {
@@ -1269,9 +1440,26 @@
         spawnInterceptRing();
       } else if (state.mode === 'radar' && radarState.active && !headTurnedWarning) {
         const hits = raycaster.intersectObject(radarTargetMesh);
-        if (hits.length > 0) staircaseHit('Замечено!');
-        else staircaseMiss('Мимо маркера');
+        if (hits.length > 0) {
+          spawnExplosion(radarTargetHolder.position, 0x06b6d4);
+          staircaseHit('Замечено!');
+        } else {
+          staircaseMiss('Мимо маркера');
+        }
         scheduleNextRadarTarget();
+      } else if (state.mode === 'gabor') {
+        const meshes = gaborChoices.map(c => c.mesh);
+        const hits = raycaster.intersectObjects(meshes);
+        if (hits.length > 0) {
+          const item = gaborChoices.find(c => c.mesh === hits[0].object);
+          if (item && item.angleIdx === gaborState.targetAngleIdx) {
+            spawnExplosion(item.holder.position, 0x10b981);
+            staircaseHit('Верный угол!');
+          } else {
+            staircaseMiss('Другой угол');
+          }
+          spawnGaborRound();
+        }
       }
     }
 
@@ -1301,8 +1489,10 @@
       stats.streak = 0;
 
       if (newMode === 'shooter') spawnShooterTarget();
+      else if (newMode === 'wave') spawnAllWaveTargets();
       else if (newMode === 'intercept') spawnInterceptRing();
       else if (newMode === 'radar') scheduleNextRadarTarget();
+      else if (newMode === 'gabor') spawnGaborRound();
       else if (newMode === 'relax') relaxTime = 0;
 
       applyVisualSettings();
@@ -1312,8 +1502,10 @@
       state.running = !state.running;
       if (state.running) {
         if (state.mode === 'shooter' && !shooterState.active) spawnShooterTarget();
+        if (state.mode === 'wave') spawnAllWaveTargets();
         if (state.mode === 'intercept' && !interceptState.active) spawnInterceptRing();
         if (state.mode === 'radar' && !radarState.active && !radarState.waitingReturn) scheduleNextRadarTarget();
+        if (state.mode === 'gabor') spawnGaborRound();
       }
       updateReticleLayer();
     }
@@ -1340,8 +1532,10 @@
       calibGroup.visible = (state.mode === 'calibration');
       fig8Group.visible = (state.mode === 'figure8');
       shooterGroup.visible = (state.mode === 'shooter');
+      waveGroup.visible = (state.mode === 'wave');
       interceptGroup.visible = (state.mode === 'intercept');
       radarGroup.visible = (state.mode === 'radar');
+      gaborGroup.visible = (state.mode === 'gabor');
       relaxGroup.visible = (state.mode === 'relax');
       menuMesh.visible = state.menuVisible;
 
@@ -1441,7 +1635,7 @@
     }
 
     // =========================================================================
-    // 14. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА И СОЗДАНИЕ РЕНДЕРЕРА ПОД AR (alpha:true) / VR (alpha:false)
+    // 16. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА И ЗАПУСК AR / VR
     // =========================================================================
     let lastTime = performance.now();
     let hudAccumulator = 0;
@@ -1513,6 +1707,19 @@
           staircaseMiss('Время вышло');
           spawnShooterTarget();
         }
+      }
+
+      if (state.mode === 'wave' && state.running && !showBlinkBreak) {
+        waveTargets.forEach((slot, idx) => {
+          slot.life += dt;
+          slot.holder.position.addScaledVector(slot.vel, dt);
+          slot.ring.rotation.x += dt * 1.5;
+          slot.ring.rotation.y += dt * 1.1;
+          if (slot.life >= slot.maxLife) {
+            staircaseMiss('Улетела!');
+            respawnWaveSlot(slot, idx);
+          }
+        });
       }
 
       if (state.mode === 'intercept' && state.running && interceptState.active && !showBlinkBreak) {
