@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v7 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v8 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -62,8 +62,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v7</h1>
-  <p class="lead">Дихоптический 3D-тренажёр для Meta Quest 3: стабильный HD-интерфейс, мультяшный ретро-бластер с виброоткликом, калибровка призмы, стереозрение, периферия и релаксация.</p>
+  <h1>Vision Trainer XR v8</h1>
+  <p class="lead">Дихоптический 3D-тренажёр для Meta Quest 3: ретро-бластер без лазера в тире, взрывы разноцветных мишеней, строгий 3D-перехват, калибровка призмы и релаксация.</p>
 
   <div class="btn-row">
     <button id="btn-ar">Запустить в AR (в комнате)</button>
@@ -93,12 +93,12 @@
       <span>Плавное слежение за сферой по траектории ∞. Голова неподвижна (работает гироскоп) — двигай только глазами. Снимает усталость и спазм.</span>
     </div>
     <div class="mode-item">
-      <b>3. «Тир MFBF» (Ретро-бластер, главный режим, 4–5 мин)</b>
-      <span>Мишень видит только слабый глаз, прицел — только сильный. Попасть можно только при работе обоих глаз одновременно. 3 попадания подряд → контраст +5%, промах → -5%.</span>
+      <b>3. «Тир MFBF» (Ретро-бластер без лазера, 4–5 мин)</b>
+      <span>Мишень видит только слабый глаз, прицел — только сильный. Лазер скрыт, чтобы не помогать целиться. 3 попадания подряд → контраст +5%, промах → -5%.</span>
     </div>
     <div class="mode-item">
       <b>4. «3D-перехват» (глубина и стерео, 3–4 мин)</b>
-      <span>Из глубины летят 3D-кольца. Наведи луч и нажми курок ровно в момент, когда кольцо проходит через синюю контрольную рамку. Тренирует оценку глубины и сведение глаз.</span>
+      <span>Из глубины летят 3D-кольца. Наведи луч и нажми курок ровно в момент, когда кольцо проходит через синюю контрольную рамку.</span>
     </div>
     <div class="mode-item">
       <b>5. «Периферический радар» (периферия и саккады, 2–3 мин)</b>
@@ -106,7 +106,7 @@
     </div>
     <div class="mode-item">
       <b>6. «Релаксация (Даль)» (завершение сессии, 2–3 мин)</b>
-      <span>Сфера плавно уплывает вдаль на 7 м с мягкой дивергенцией (разведением осей глаз) под ритм дыхания и моргания. Помогает косвенно отпустить спазм аккомодации после нагрузки.</span>
+      <span>Сфера плавно уплывает вдаль на 7 м с мягкой дивергенцией (разведением осей глаз) под ритм дыхания и моргания.</span>
     </div>
   </div>
 
@@ -114,7 +114,7 @@
     import * as THREE from 'three';
 
     // =========================================================================
-    // 1. ОПИСАНИЯ РЕЖИМОВ (ВСТРОЕННАЯ СПРАВКА В 3D-МЕНЮ)
+    // 1. ОПИСАНИЯ РЕЖИМОВ
     // =========================================================================
     const MODE_GUIDES = {
       calibration: {
@@ -127,11 +127,11 @@
       },
       shooter: {
         title: 'ТИР MFBF — ретро-бластер, тренировка слабого глаза (4–5 мин)',
-        text: 'Мишень видит только слабый глаз, а кольцо прицела — только сильный. Чтобы попасть, мозг обязан включить оба глаза одновременно. Лестница: 3 попадания подряд повышают контраст сильного глаза на +5%, промах снижает на -5%.'
+        text: 'Мишень видит только слабый глаз, а кольцо прицела — только сильный (лазер отключён). Чтобы попасть, мозг обязан включить оба глаза одновременно. Лестница: 3 попадания подряд → контраст +5%, промах → -5%.'
       },
       intercept: {
         title: '3D-ПЕРЕХВАТ — стереозрение, оценка глубины и сведение (3–4 мин)',
-        text: 'Из глубины на тебя летят объёмные кольца. Наведи луч на кольцо и нажми курок ровно в тот момент, когда оно проходит сквозь синюю контрольную рамку. Не спеши — ориентируйся на объём и глубину.'
+        text: 'Из глубины на тебя летят объёмные кольца. Наведи луч на кольцо и нажми курок ровно в тот момент, когда оно проходит сквозь синюю контрольную рамку. Если кольцо уже вышло за рамку — засчитывается промах.'
       },
       radar: {
         title: 'ПЕРИФЕРИЧЕСКИЙ РАДАР — боковое зрение и быстрые саккады (2–3 мин)',
@@ -146,7 +146,7 @@
     // =========================================================================
     // 2. СОСТОЯНИЕ И СОХРАНЕНИЕ В LOCALSTORAGE
     // =========================================================================
-    const STORAGE_KEY = 'quest3_vision_trainer_v7';
+    const STORAGE_KEY = 'quest3_vision_trainer_v8';
     const defaultState = {
       mode: 'calibration',
       eyeMode: 'right',
@@ -163,8 +163,8 @@
     try {
       const saved = JSON.parse(
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem('quest3_vision_trainer_v6') ||
-        localStorage.getItem('quest3_vision_trainer_v5')
+        localStorage.getItem('quest3_vision_trainer_v7') ||
+        localStorage.getItem('quest3_vision_trainer_v6')
       );
       if (saved) {
         state.eyeMode = saved.eyeMode || 'right';
@@ -188,9 +188,13 @@
     }
 
     // =========================================================================
-    // 3. ВИБРООТКЛИК (HAPTICS)
+    // 3. ВИБРООТКЛИК И WEB AUDIO API
     // =========================================================================
+    let renderer = null;
+    let currentRendererAlpha = null;
+
     function pulseHaptics(handedness = 'right', intensity = 0.5, durationMs = 40) {
+      if (!renderer) return;
       const session = renderer.xr.getSession();
       if (!session) return;
       for (const source of session.inputSources) {
@@ -211,9 +215,6 @@
       }
     }
 
-    // =========================================================================
-    // 4. ЛЕСТНИЦА 3-ВВЕРХ / 1-ВНИЗ И WEB AUDIO API
-    // =========================================================================
     const stats = { streak: 0, hits: 0, misses: 0 };
 
     function staircaseHit(msg = 'Точно!') {
@@ -275,7 +276,6 @@
 
     const sfx = {
       click: () => playTone(620, 0.05, 'triangle', 0.1),
-      // Звук ретро-лазерного бластера («пиу!»)
       shot: () => {
         if (!audioCtx) return;
         const osc = audioCtx.createOscillator();
@@ -301,18 +301,10 @@
     };
 
     // =========================================================================
-    // 5. THREE.JS СЦЕНА, ОСВЕЩЕНИЕ И VR-КУПОЛ
+    // 4. THREE.JS СЦЕНА И ОСВЕЩЕНИЕ
     // =========================================================================
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 60);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.xr.enabled = true;
-    document.body.appendChild(renderer.domElement);
-    renderer.domElement.style.display = 'none';
 
     scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.4));
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -341,7 +333,57 @@
     workspace.add(vrGrid);
 
     // =========================================================================
-    // 6. МОДУЛЬ 0: КАЛИБРОВОЧНЫЙ КРЕСТ (2.0 м)
+    // 5. СИСТЕМА 3D-ВЗРЫВОВ ПРИ ПОПАДАНИИ В ТИРЕ
+    // =========================================================================
+    const explosionsGroup = new THREE.Group();
+    workspace.add(explosionsGroup);
+    const activeExplosions = [];
+    const shardGeo = new THREE.OctahedronGeometry(0.022, 0);
+
+    function spawnExplosion(localPos, colorHex) {
+      const shards = [];
+      for (let i = 0; i < 16; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1.0 });
+        const mesh = new THREE.Mesh(shardGeo, mat);
+        mesh.position.copy(localPos);
+        mesh.layers.set(0); // вспышка видна обоим глазам как награда
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 2.2,
+          (Math.random() - 0.5) * 2.2,
+          (Math.random() - 0.5) * 1.6
+        );
+        explosionsGroup.add(mesh);
+        shards.push({ mesh, mat, vel });
+      }
+      activeExplosions.push({ shards, age: 0, maxAge: 0.45 });
+    }
+
+    function updateExplosions(dt) {
+      for (let i = activeExplosions.length - 1; i >= 0; i--) {
+        const exp = activeExplosions[i];
+        exp.age += dt;
+        const t = exp.age / exp.maxAge;
+        if (t >= 1) {
+          exp.shards.forEach(s => {
+            explosionsGroup.remove(s.mesh);
+            s.mat.dispose();
+          });
+          activeExplosions.splice(i, 1);
+        } else {
+          const scale = 1 - t * 0.85;
+          exp.shards.forEach(s => {
+            s.mesh.position.addScaledVector(s.vel, dt);
+            s.mesh.rotation.x += dt * 7;
+            s.mesh.rotation.y += dt * 5;
+            s.mesh.scale.setScalar(scale);
+            s.mat.opacity = 1 - t;
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. МОДУЛЬ 0: КАЛИБРОВОЧНЫЙ КРЕСТ
     // =========================================================================
     const calibGroup = new THREE.Group();
     calibGroup.position.set(0, 0, -2.0);
@@ -364,7 +406,7 @@
     calibGroup.add(barLeft, barRight);
 
     // =========================================================================
-    // 7. МОДУЛЬ 1: «ВОСЬМЁРКА» (2.0 м + ГИРОСКОП)
+    // 7. МОДУЛЬ 1: «ВОСЬМЁРКА»
     // =========================================================================
     const fig8Group = new THREE.Group();
     fig8Group.position.set(0, 0, -2.0);
@@ -382,13 +424,23 @@
     let headTurnedWarning = false;
 
     // =========================================================================
-    // 8. МОДУЛЬ 2: ДИХОПТИЧЕСКИЙ 3D-ТИР (MFBF)
+    // 8. МОДУЛЬ 2: ДИХОПТИЧЕСКИЙ 3D-ТИР (РАЗНОЦВЕТНЫЕ МИШЕНИ + ВЗРЫВ)
     // =========================================================================
     const shooterGroup = new THREE.Group();
     workspace.add(shooterGroup);
 
+    const TARGET_PALETTE = [
+      { color: 0xf59e0b, emissive: 0x78350f }, // янтарный
+      { color: 0xec4899, emissive: 0x831843 }, // розовый
+      { color: 0x84cc16, emissive: 0x365314 }, // лайм
+      { color: 0x06b6d4, emissive: 0x164e63 }, // бирюзовый
+      { color: 0xa855f7, emissive: 0x4c1d95 }, // фиолетовый
+      { color: 0xf97316, emissive: 0x7c2d12 }  // оранжевый
+    ];
+    let lastColorIdx = -1;
+
     const targetHolder = new THREE.Group();
-    const targetMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.3 });
+    const targetMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.28 });
     const targetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 24), targetMat);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
     const targetRing = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.06, 24, 1, 0, Math.PI * 1.65), ringMat);
@@ -396,12 +448,21 @@
     targetHolder.add(targetMesh, targetRing);
     shooterGroup.add(targetHolder);
 
-    const shooterState = { active: false, targetEye: 2, vel: new THREE.Vector3(), life: 0, maxLife: 3.2 };
+    const shooterState = { active: false, targetEye: 2, vel: new THREE.Vector3(), life: 0, maxLife: 3.2, colorHex: 0xf59e0b };
 
     function spawnShooterTarget() {
       if (state.eyeMode === 'right') shooterState.targetEye = 2;
       else if (state.eyeMode === 'left') shooterState.targetEye = 1;
       else shooterState.targetEye = Math.random() < 0.5 ? 1 : 2;
+
+      // Новый цвет для каждой мишени (не повторяет предыдущий)
+      let idx = Math.floor(Math.random() * TARGET_PALETTE.length);
+      if (idx === lastColorIdx) idx = (idx + 1) % TARGET_PALETTE.length;
+      lastColorIdx = idx;
+      const pal = TARGET_PALETTE[idx];
+      targetMat.color.setHex(pal.color);
+      targetMat.emissive.setHex(pal.emissive);
+      shooterState.colorHex = pal.color;
 
       targetMesh.layers.set(shooterState.targetEye);
       targetRing.layers.set(shooterState.targetEye);
@@ -426,21 +487,29 @@
     }
 
     // =========================================================================
-    // 9. МОДУЛЬ 3: «3D-ПЕРЕХВАТ» (СТЕРЕОЗРЕНИЕ И ГЛУБИНА)
+    // 9. МОДУЛЬ 3: «3D-ПЕРЕХВАТ» (СТРОГАЯ ЗОНА ПОСЛЕ РАМКИ)
     // =========================================================================
     const interceptGroup = new THREE.Group();
     workspace.add(interceptGroup);
 
     const INTERCEPT_PLANE_Z = -1.6;
-    const INTERCEPT_TOLERANCE = 0.28;
+    const INTERCEPT_BEFORE_TOL = 0.20; // допуск до рамки (20 см)
+    const INTERCEPT_AFTER_TOL = 0.10;  // строгий допуск после рамки (10 см)
 
+    const planeFrameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
     const planeFrame = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1.15, 0.72, 0.01)),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 })
+      planeFrameMat
     );
     planeFrame.position.set(0, 0, INTERCEPT_PLANE_Z);
     planeFrame.layers.set(0);
     interceptGroup.add(planeFrame);
+
+    let frameFlashTimer = 0;
+    function flashInterceptFrame(colorHex) {
+      planeFrameMat.color.setHex(colorHex);
+      frameFlashTimer = 0.28;
+    }
 
     const railPoints = [
       new THREE.Vector3(-0.575, -0.36, -4.0), new THREE.Vector3(-0.575, -0.36, INTERCEPT_PLANE_Z),
@@ -622,7 +691,7 @@
     }
 
     // =========================================================================
-    // 12. СТАБИЛЬНОЕ HD 3D-МЕНЮ (MIPMAPS + DEPTHWRITE — БЕЗ ВОЛН) И HUD
+    // 12. СТАБИЛЬНОЕ HD 3D-МЕНЮ И HUD
     // =========================================================================
     const MENU_W = 1024;
     const MENU_H = 840;
@@ -638,7 +707,6 @@
     menuTexture.generateMipmaps = true;
     menuTexture.minFilter = THREE.LinearMipmapLinearFilter;
     menuTexture.magFilter = THREE.LinearFilter;
-    menuTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     const menuMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.18, 0.96),
@@ -724,7 +792,7 @@
       mCtx.font = '700 18px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v7', 360, 56);
+      mCtx.fillText('v8', 360, 56);
 
       mCtx.fillStyle = '#94a3b8';
       mCtx.font = '500 20px sans-serif';
@@ -805,7 +873,6 @@
     hudTexture.generateMipmaps = true;
     hudTexture.minFilter = THREE.LinearMipmapLinearFilter;
     hudTexture.magFilter = THREE.LinearFilter;
-    hudTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     const hudMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.12, 0.155),
@@ -866,18 +933,17 @@
     }
 
     // =========================================================================
-    // 13. МУЛЬТЯШНЫЙ РЕТРО-БЛАСТЕР (ПЛАВНЫЕ ФОРМЫ, КРУПНЫЙ, СТРОГО ПО ЛУЧУ)
+    // 13. РЕТРО-БЛАСТЕР (ПРИПОДНЯТА ЗАДНЯЯ ЧАСТЬ НА УРОВЕНЬ РУКИ)
     // =========================================================================
-    const controller0 = renderer.xr.getController(0);
-    const controller1 = renderer.xr.getController(1);
-    scene.add(controller0, controller1);
+    const BASE_PISTOL_Y = 0.008;
+    const BASE_PISTOL_Z = 0.055;
+    const BASE_PISTOL_ROT_X = -0.11; // приподнимает заднюю часть на уровень кисти
 
     function buildRetroRaygun() {
       const root = new THREE.Group();
-      // Сдвинут слегка назад по +Z, чтобы полностью накрывать контроллер в руке,
-      // но направлен СТРОГО вдоль -Z (100% совпадение с лазером)
       const model = new THREE.Group();
-      model.position.set(0, -0.015, 0.055);
+      model.position.set(0, BASE_PISTOL_Y, BASE_PISTOL_Z);
+      model.rotation.x = BASE_PISTOL_ROT_X;
       root.add(model);
 
       const redGlossMat = new THREE.MeshStandardMaterial({ color: 0xe62020, roughness: 0.28, metalness: 0.12 });
@@ -896,7 +962,6 @@
         roughness: 0.3
       });
 
-      // 1. Обтекаемый корпус-ракета (LatheGeometry — полностью гладкий, без кубиков)
       const bodyPts = [
         new THREE.Vector2(0.002, -0.105),
         new THREE.Vector2(0.024, -0.088),
@@ -908,17 +973,15 @@
         new THREE.Vector2(0.002,  0.102)
       ];
       const bodyGeo = new THREE.LatheGeometry(bodyPts, 32);
-      bodyGeo.rotateX(-Math.PI / 2); // ориентируем вдоль -Z
+      bodyGeo.rotateX(-Math.PI / 2);
       const bodyMesh = new THREE.Mesh(bodyGeo, redGlossMat);
       bodyMesh.position.set(0, 0.02, -0.025);
       model.add(bodyMesh);
 
-      // Тёмное декоративное кольцо-ободок на передней части корпуса
       const collar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.005, 14, 32), darkTrimMat);
       collar.position.set(0, 0.02, -0.112);
       model.add(collar);
 
-      // 2. Задний плавник (как на референсе)
       const finShape = new THREE.Shape();
       finShape.moveTo(0, 0);
       finShape.quadraticCurveTo(0.02, 0.055, 0.075, 0.042);
@@ -936,7 +999,6 @@
       finMesh.position.set(0.006, 0.036, 0.025);
       model.add(finMesh);
 
-      // 3. Жёлтые энергоячейки по бокам корпуса
       for (const side of [-1, 1]) {
         const panel = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.028, 0.046), darkTrimMat);
         panel.position.set(side * 0.051, 0.008, -0.082);
@@ -948,18 +1010,16 @@
         }
       }
 
-      // 4. Ствол-штырь, 3 голубых энергокольца и красный шар-излучатель
       const barrelRod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, 0.14, 20), redGlossMat);
       barrelRod.rotation.x = Math.PI / 2;
       barrelRod.position.set(0, 0.02, -0.195);
       model.add(barrelRod);
 
-      const discSpecs = [
+      [
         { z: -0.155, r: 0.046 },
         { z: -0.188, r: 0.039 },
         { z: -0.218, r: 0.031 }
-      ];
-      discSpecs.forEach(d => {
+      ].forEach(d => {
         const disc = new THREE.Mesh(new THREE.CylinderGeometry(d.r, d.r, 0.007, 28), cyanDiscMat);
         disc.rotation.x = Math.PI / 2;
         disc.position.set(0, 0.02, d.z);
@@ -972,7 +1032,6 @@
       tipBall.position.set(0, 0.02, -0.272);
       model.add(tipBall);
 
-      // 5. Крупная плавная рукоять с рёбрами (полностью закрывает геймпад)
       const gripGroup = new THREE.Group();
       gripGroup.position.set(0, -0.055, -0.015);
       gripGroup.rotation.x = 0.25;
@@ -995,13 +1054,11 @@
       gripGroup.add(pommel);
       model.add(gripGroup);
 
-      // Плавный мультяшный курок
       const trigger = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.014, 0.042, 14), redGlossMat);
       trigger.position.set(0, -0.032, -0.068);
       trigger.rotation.x = -0.45;
       model.add(trigger);
 
-      // 6. Вспышка выстрела (голубой энергетический импульс)
       const flash = new THREE.Group();
       const flashCore = new THREE.Mesh(
         new THREE.SphereGeometry(0.028, 12, 12),
@@ -1059,8 +1116,10 @@
     const reticleMesh = new THREE.Mesh(new THREE.RingGeometry(0.025, 0.04, 24), reticleMat);
     reticleMesh.position.set(0, 0, -2.0);
 
-    let rightController = controller0;
-    let leftController = controller1;
+    let controller0 = null;
+    let controller1 = null;
+    let rightController = null;
+    let leftController = null;
 
     function attachRightTools(ctrl) {
       rightController = ctrl;
@@ -1069,7 +1128,6 @@
       ctrl.add(menuCursor);
       ctrl.add(pistolPivot);
     }
-    attachRightTools(controller0);
 
     function updateReticleLayer() {
       pistolPivot.visible = (state.mode === 'shooter');
@@ -1078,7 +1136,7 @@
         reticleMat.opacity = state.eyeMode === 'both' ? 0.9 : (state.contrast / 100);
         reticleMesh.position.z = -2.0;
         rayMat.color.setHex(0x38bdf8);
-        rayMat.opacity = 0.45;
+        rayMat.opacity = 0.55;
       } else if (state.mode === 'intercept' && state.running) {
         reticleMesh.layers.set(0);
         reticleMat.opacity = 0.75;
@@ -1103,9 +1161,13 @@
     const tempMatrix = new THREE.Matrix4();
 
     function updatePointerOnMenu() {
+      if (!rightController) return;
+      const hideLaserInShooter = (state.mode === 'shooter');
+
       if (!state.menuVisible) {
         menuCursor.visible = false;
         reticleMesh.visible = (state.mode !== 'relax');
+        rayLine.visible = !hideLaserInShooter && (state.mode !== 'relax');
         rayLine.scale.z = (state.mode === 'intercept') ? 4.2 : 2.6;
         if (hoveredBtnId !== null) { hoveredBtnId = null; drawMenu(); }
         return;
@@ -1119,6 +1181,7 @@
       const hits = raycaster.intersectObject(menuMesh);
       if (hits.length > 0) {
         const hit = hits[0];
+        rayLine.visible = true; // при наведении на меню луч всегда виден
         rayLine.scale.z = hit.distance;
         menuCursor.position.set(0, 0, -(hit.distance - 0.008));
         menuCursor.visible = true;
@@ -1140,6 +1203,7 @@
       } else {
         menuCursor.visible = false;
         reticleMesh.visible = (state.mode !== 'relax');
+        rayLine.visible = !hideLaserInShooter && (state.mode !== 'relax');
         rayLine.scale.z = (state.mode === 'intercept') ? 4.2 : 2.6;
         if (hoveredBtnId !== null) {
           hoveredBtnId = null;
@@ -1177,17 +1241,29 @@
       if (state.mode === 'shooter' && shooterState.active) {
         triggerPistolShot();
         const hits = raycaster.intersectObject(targetMesh);
-        if (hits.length > 0) staircaseHit('Попадание!');
-        else staircaseMiss('Мимо цели');
+        if (hits.length > 0) {
+          spawnExplosion(targetHolder.position, shooterState.colorHex);
+          staircaseHit('Попадание!');
+        } else {
+          staircaseMiss('Мимо цели');
+        }
         spawnShooterTarget();
       } else if (state.mode === 'intercept' && interceptState.active) {
         const hits = raycaster.intersectObject(interceptHitbox);
         if (hits.length > 0) {
           const diff = interceptTarget.position.z - INTERCEPT_PLANE_Z;
-          if (Math.abs(diff) <= INTERCEPT_TOLERANCE) staircaseHit('Точно в плоскость!');
-          else if (diff < 0) staircaseMiss('Рано! Жди рамку');
-          else staircaseMiss('Поздно!');
+          if (diff >= -INTERCEPT_BEFORE_TOL && diff <= INTERCEPT_AFTER_TOL) {
+            flashInterceptFrame(0x10b981);
+            staircaseHit('Точно в плоскость!');
+          } else if (diff < -INTERCEPT_BEFORE_TOL) {
+            flashInterceptFrame(0xf59e0b);
+            staircaseMiss('Рано! Жди рамку');
+          } else {
+            flashInterceptFrame(0xef4444);
+            staircaseMiss('Поздно! Вышло за рамку');
+          }
         } else {
+          flashInterceptFrame(0xef4444);
           staircaseMiss('Мимо кольца');
         }
         spawnInterceptRing();
@@ -1243,6 +1319,7 @@
     }
 
     function recenterWorkspace() {
+      if (!renderer) return;
       const xrCam = renderer.xr.getCamera();
       const headPos = new THREE.Vector3();
       const headDir = new THREE.Vector3();
@@ -1259,18 +1336,6 @@
       pulseHaptics('both', 0.35, 35);
     }
 
-    [controller0, controller1].forEach(ctrl => {
-      ctrl.addEventListener('connected', (e) => {
-        if (e.data.handedness === 'right') attachRightTools(ctrl);
-        if (e.data.handedness === 'left') leftController = ctrl;
-      });
-      ctrl.addEventListener('selectstart', () => handleTrigger(ctrl));
-      ctrl.addEventListener('squeezestart', () => recenterWorkspace());
-    });
-
-    // =========================================================================
-    // 14. ПРИМЕНЕНИЕ НАСТРОЕК И ОПРОС ГЕЙМПАДОВ
-    // =========================================================================
     function applyVisualSettings() {
       calibGroup.visible = (state.mode === 'calibration');
       fig8Group.visible = (state.mode === 'figure8');
@@ -1376,12 +1441,12 @@
     }
 
     // =========================================================================
-    // 15. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА
+    // 14. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА И СОЗДАНИЕ РЕНДЕРЕРА ПОД AR (alpha:true) / VR (alpha:false)
     // =========================================================================
     let lastTime = performance.now();
     let hudAccumulator = 0;
 
-    renderer.setAnimationLoop((now) => {
+    function animate(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -1395,15 +1460,20 @@
 
       pollGamepads(dt);
       updatePointerOnMenu();
+      updateExplosions(dt);
 
-      // Анимация отдачи бластера
+      if (frameFlashTimer > 0) {
+        frameFlashTimer -= dt;
+        if (frameFlashTimer <= 0) planeFrameMat.color.setHex(0x38bdf8);
+      }
+
       if (pistolRecoil > 0) {
         pistolRecoil = Math.max(0, pistolRecoil - dt * 8.5);
-        pistol.model.position.z = 0.055 + pistolRecoil * 0.028;
-        pistol.model.rotation.x = pistolRecoil * 0.18;
+        pistol.model.position.z = BASE_PISTOL_Z + pistolRecoil * 0.028;
+        pistol.model.rotation.x = BASE_PISTOL_ROT_X + pistolRecoil * 0.18;
       } else {
-        pistol.model.position.z = 0.055;
-        pistol.model.rotation.x = 0;
+        pistol.model.position.z = BASE_PISTOL_Z;
+        pistol.model.rotation.x = BASE_PISTOL_ROT_X;
       }
       if (muzzleFlashTimer > 0) {
         muzzleFlashTimer -= dt;
@@ -1448,7 +1518,8 @@
       if (state.mode === 'intercept' && state.running && interceptState.active && !showBlinkBreak) {
         interceptTarget.position.z += interceptState.speed * dt;
         interceptTarget.rotation.z += dt * 0.8;
-        if (interceptTarget.position.z > INTERCEPT_PLANE_Z + INTERCEPT_TOLERANCE + 0.25) {
+        if (interceptTarget.position.z > INTERCEPT_PLANE_Z + INTERCEPT_AFTER_TOL + 0.18) {
+          flashInterceptFrame(0xef4444);
           staircaseMiss('Пропущено!');
           spawnInterceptRing();
         }
@@ -1478,11 +1549,49 @@
       }
 
       renderer.render(scene, camera);
-    });
+    }
 
-    // =========================================================================
-    // 16. ЗАПУСК AR / VR
-    // =========================================================================
+    function ensureRenderer(useAlpha) {
+      if (renderer && currentRendererAlpha === useAlpha) return;
+
+      if (renderer) {
+        renderer.setAnimationLoop(null);
+        if (controller0) scene.remove(controller0);
+        if (controller1) scene.remove(controller1);
+        renderer.domElement.remove();
+        renderer.dispose();
+      }
+
+      currentRendererAlpha = useAlpha;
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: useAlpha });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.xr.enabled = true;
+      document.body.appendChild(renderer.domElement);
+      renderer.domElement.style.display = 'none';
+
+      const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      menuTexture.anisotropy = maxAniso;
+      hudTexture.anisotropy = maxAniso;
+
+      controller0 = renderer.xr.getController(0);
+      controller1 = renderer.xr.getController(1);
+      scene.add(controller0, controller1);
+      attachRightTools(controller0);
+
+      [controller0, controller1].forEach(ctrl => {
+        ctrl.addEventListener('connected', (e) => {
+          if (e.data.handedness === 'right') attachRightTools(ctrl);
+          if (e.data.handedness === 'left') leftController = ctrl;
+        });
+        ctrl.addEventListener('selectstart', () => handleTrigger(ctrl));
+        ctrl.addEventListener('squeezestart', () => recenterWorkspace());
+      });
+
+      renderer.setAnimationLoop(animate);
+    }
+
     const statusEl = document.getElementById('status');
 
     async function startXR(mode) {
@@ -1497,13 +1606,16 @@
         return;
       }
       try {
+        const isAR = (mode === 'immersive-ar');
+        ensureRenderer(isAR);
+
         const session = await navigator.xr.requestSession(mode, {
           optionalFeatures: ['local-floor', 'bounded-floor']
         });
         renderer.xr.setSession(session);
         renderer.domElement.style.display = 'block';
 
-        if (mode === 'immersive-ar') {
+        if (isAR) {
           scene.background = null;
           renderer.setClearColor(0x000000, 0);
           vrDome.visible = false;
