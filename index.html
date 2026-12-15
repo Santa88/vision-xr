@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quest 3 Vision Trainer (WebXR)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+      text-align: center;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; color: #58a6ff; }
+    p { color: #8b949e; max-width: 520px; line-height: 1.5; margin-bottom: 24px; }
+    .btn-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; }
+    button {
+      padding: 16px 28px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #btn-ar { background: #238636; color: #fff; }
+    #btn-vr { background: #1f6feb; color: #fff; }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 18px 22px;
+      max-width: 560px;
+      text-align: left;
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+    .card h3 { color: #58a6ff; margin-bottom: 8px; font-size: 1rem; }
+    .card ul { padding-left: 18px; color: #c9d1d9; }
+    #status { margin-top: 16px; font-size: 0.9rem; color: #f0883e; min-height: 20px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <h1>Vision Trainer XR</h1>
+  <p>Дихоптический 3D-тренажёр для Meta Quest 3: калибровка призмы, разминка «Восьмёрка» с контролем головы и 3D-тир (MFBF) с адаптивным контрастом.</p>
+
+  <div class="btn-row">
+    <button id="btn-ar">Запустить в AR (в комнате)</button>
+    <button id="btn-vr">Запустить в VR (тёмный фон)</button>
+  </div>
+
+  <div class="card">
+    <h3>Управление контроллерами Quest 3</h3>
+    <ul>
+      <li><b>Левый стик</b> — сдвиг призмы (X / Y), <b>нажатие (L3)</b> — сброс в (0, 0)</li>
+      <li><b>Правый стик (вверх/вниз)</b> — контраст сильного глаза (10%–100%)</li>
+      <li><b>Правый курок (Trigger)</b> — выстрел / клик по 3D-меню</li>
+      <li><b>Боковой хват (Grip, любой)</b> — центровка сцены под текущее положение головы</li>
+      <li><b>B</b> — показать/скрыть 3D-меню &nbsp;|&nbsp; <b>A</b> — старт/пауза &nbsp;|&nbsp; <b>X</b> — выбор глаза</li>
+    </ul>
+  </div>
+
+  <div id="status"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================================
+    // 1. СОСТОЯНИЕ И СОХРАНЕНИЕ В LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'quest3_vision_trainer_v1';
+    const defaultState = {
+      mode: 'calibration',     // 'calibration' | 'figure8' | 'shooter'
+      eyeMode: 'right',        // 'right' | 'left' | 'both'
+      contrast: 50,            // 10..100 (% яркости/контраста сильного глаза)
+      prismX: 0,               // -0.15..0.15 м (~±4.5° на дистанции 2м)
+      prismY: 0,               // -0.15..0.15 м
+      bestContrast: 50,        // лучший достигнутый порог в тире
+      running: false,
+      menuVisible: true
+    };
+
+    let state = { ...defaultState };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) {
+        state.eyeMode = saved.eyeMode || 'right';
+        state.contrast = saved.contrast ?? 50;
+        state.prismX = saved.prismX ?? 0;
+        state.prismY = saved.prismY ?? 0;
+        state.bestContrast = saved.bestContrast ?? 50;
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          eyeMode: state.eyeMode,
+          contrast: state.contrast,
+          prismX: state.prismX,
+          prismY: state.prismY,
+          bestContrast: state.bestContrast
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO API (СИНТЕЗ ЗВУКОВ БЕЗ ВНЕШНИХ ФАЙЛОВ)
+    // =========================================================================
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', vol = 0.15) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const sfx = {
+      click: () => playTone(620, 0.05, 'triangle', 0.1),
+      hit: () => { playTone(587, 0.08, 'sine', 0.15); setTimeout(() => playTone(880, 0.12, 'sine', 0.15), 60); },
+      miss: () => playTone(180, 0.18, 'sawtooth', 0.12),
+      levelUp: () => {
+        playTone(523, 0.1, 'sine', 0.15);
+        setTimeout(() => playTone(659, 0.1, 'sine', 0.15), 90);
+        setTimeout(() => playTone(784, 0.2, 'sine', 0.15), 180);
+      },
+      warn: () => playTone(320, 0.1, 'sine', 0.08)
+    };
+
+    // =========================================================================
+    // 3. THREE.JS СЦЕНА И WEBXR
+    // =========================================================================
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 50);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.xr.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    renderer.domElement.style.display = 'none';
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+    dirLight.position.set(1, 3, 2);
+    scene.add(dirLight);
+
+    // Главный якорь всей рабочей зоны (центруется кнопкой Grip)
+    const workspace = new THREE.Group();
+    workspace.position.set(0, 1.4, 0);
+    scene.add(workspace);
+
+    // Сохранённое направление взгляда для контроля поворота головы в «Восьмёрке»
+    const centerForward = new THREE.Vector3(0, 0, -1);
+
+    // Сетка-ориентир для VR-режима (в AR скрыта)
+    const vrGrid = new THREE.GridHelper(10, 20, 0x2a3548, 0x1a202c);
+    vrGrid.position.y = -1.4;
+    workspace.add(vrGrid);
+
+    // =========================================================================
+    // 4. МОДУЛЬ 0: КАЛИБРОВОЧНЫЙ КРЕСТ (ДИСТАНЦИЯ 2.0 м)
+    // =========================================================================
+    const calibGroup = new THREE.Group();
+    calibGroup.position.set(0, 0, -2.0);
+    workspace.add(calibGroup);
+
+    // Общая рамка (Layer 0 — оба глаза, якорь слияния)
+    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.45, 0.45, 0.01));
+    const frameMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+    const calibFrame = new THREE.LineSegments(frameGeo, frameMat);
+    calibFrame.layers.set(0);
+    calibGroup.add(calibFrame);
+
+    // Вертикальная полоса — ТОЛЬКО ЛЕВЫЙ ГЛАЗ (Layer 1)
+    const barLeftMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 1.0 });
+    const barLeft = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.34, 0.01), barLeftMat);
+    barLeft.layers.set(1);
+    calibGroup.add(barLeft);
+
+    // Горизонтальная полоса — ТОЛЬКО ПРАВЫЙ ГЛАЗ (Layer 2)
+    const barRightMat = new THREE.MeshBasicMaterial({ color: 0xff5252, transparent: true, opacity: 1.0 });
+    const barRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.022, 0.01), barRightMat);
+    barRight.layers.set(2);
+    calibGroup.add(barRight);
+
+    // =========================================================================
+    // 5. МОДУЛЬ 1: РАЗМИНКА «ВОСЬМЁРКА» (ДИСТАНЦИЯ 2.0 м)
+    // =========================================================================
+    const fig8Group = new THREE.Group();
+    fig8Group.position.set(0, 0, -2.0);
+    workspace.add(fig8Group);
+
+    // Две наложенные сферы на слоях 1 и 2, чтобы регулировать контраст сильного глаза
+    const fig8LeftMat = new THREE.MeshStandardMaterial({ color: 0x3fb950, emissive: 0x1a5e2a, transparent: true, opacity: 1 });
+    const fig8RightMat = new THREE.MeshStandardMaterial({ color: 0x3fb950, emissive: 0x1a5e2a, transparent: true, opacity: 1 });
+    const fig8SphereL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 24, 24), fig8LeftMat);
+    const fig8SphereR = new THREE.Mesh(new THREE.SphereGeometry(0.065, 24, 24), fig8RightMat);
+    fig8SphereL.layers.set(1);
+    fig8SphereR.layers.set(2);
+    fig8Group.add(fig8SphereL, fig8SphereR);
+
+    let fig8Time = 0;
+    let headTurnedWarning = false;
+
+    // =========================================================================
+    // 6. МОДУЛЬ 2: ДИХОПТИЧЕСКИЙ 3D-ТИР (MFBF, ЛЕСТНИЦА 3-ВВЕРХ / 1-ВНИЗ)
+    // =========================================================================
+    const shooterGroup = new THREE.Group();
+    workspace.add(shooterGroup);
+
+    // Мишень: сфера + кольцо Ландольта (детализация для слабого глаза)
+    const targetHolder = new THREE.Group();
+    const targetMat = new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0x553300, roughness: 0.3 });
+    const targetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 24), targetMat);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0d1117 });
+    const targetRing = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.06, 24, 1, 0, Math.PI * 1.65), ringMat);
+    targetRing.position.z = 0.092;
+    targetHolder.add(targetMesh, targetRing);
+    shooterGroup.add(targetHolder);
+
+    const shooterState = {
+      active: false,
+      targetEye: 2, // 1 = left, 2 = right
+      vel: new THREE.Vector3(),
+      life: 0,
+      maxLife: 3.2,
+      streak: 0,
+      hits: 0,
+      misses: 0
+    };
+
+    function spawnTarget() {
+      // Выбор глаза для цели
+      if (state.eyeMode === 'right') shooterState.targetEye = 2;
+      else if (state.eyeMode === 'left') shooterState.targetEye = 1;
+      else shooterState.targetEye = Math.random() < 0.5 ? 1 : 2;
+
+      targetMesh.layers.set(shooterState.targetEye);
+      targetRing.layers.set(shooterState.targetEye);
+
+      // Дистанция 1.8 - 2.3 м (комфортный коридор Quest 3)
+      const x = (Math.random() - 0.5) * 1.2;
+      const y = (Math.random() - 0.5) * 0.7;
+      const z = -1.8 - Math.random() * 0.5;
+      targetHolder.position.set(x, y, z);
+
+      // Применяем призму, если цель для слабого глаза
+      if (
+        (state.eyeMode === 'right' && shooterState.targetEye === 2) ||
+        (state.eyeMode === 'left' && shooterState.targetEye === 1)
+      ) {
+        targetHolder.position.x += state.prismX;
+        targetHolder.position.y += state.prismY;
+      }
+
+      // Случайный поворот разрыва кольца Ландольта и лёгкое движение (анти-читинг)
+      targetRing.rotation.z = Math.random() * Math.PI * 2;
+      shooterState.vel.set((Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.2, 0);
+      shooterState.life = 0;
+      shooterState.active = true;
+      targetHolder.visible = true;
+
+      // Прицел на луче — на противоположном (сильном) глазу
+      updateReticleLayer();
+    }
+
+    function registerHit() {
+      sfx.hit();
+      shooterState.hits++;
+      shooterState.streak++;
+      // Лестница 3-вверх
+      if (shooterState.streak >= 3) {
+        shooterState.streak = 0;
+        if (state.eyeMode !== 'both' && state.contrast < 100) {
+          state.contrast = Math.min(100, state.contrast + 5);
+          if (state.contrast > state.bestContrast) state.bestContrast = state.contrast;
+          saveState();
+          sfx.levelUp();
+        }
+      }
+      spawnTarget();
+      drawMenu();
+    }
+
+    function registerMiss() {
+      sfx.miss();
+      shooterState.misses++;
+      shooterState.streak = 0;
+      // Лестница 1-вниз
+      if (state.eyeMode !== 'both' && state.contrast > 10) {
+        state.contrast = Math.max(10, state.contrast - 5);
+        saveState();
+      }
+      spawnTarget();
+      drawMenu();
+    }
+
+    // =========================================================================
+    // 7. 3D-МЕНЮ И HUD НА CANVASTEXTURE (LAYER 0 — ОБА ГЛАЗА, 100% КОНТРАСТ)
+    // =========================================================================
+    const menuCanvas = document.createElement('canvas');
+    menuCanvas.width = 1024;
+    menuCanvas.height = 680;
+    const mCtx = menuCanvas.getContext('2d');
+    const menuTexture = new THREE.CanvasTexture(menuCanvas);
+    const menuMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 0.73),
+      new THREE.MeshBasicMaterial({ map: menuTexture, transparent: true })
+    );
+    menuMesh.position.set(0, -0.45, -1.75);
+    menuMesh.rotation.x = -0.22;
+    menuMesh.layers.set(0);
+    workspace.add(menuMesh);
+
+    // Кликабельные зоны 3D-меню (в координатах canvas 1024x680)
+    const menuButtons = [
+      { id: 'mode_calibration', label: 'Калибровка', x: 40, y: 95, w: 300, h: 72 },
+      { id: 'mode_figure8',     label: 'Восьмёрка',  x: 362, y: 95, w: 300, h: 72 },
+      { id: 'mode_shooter',     label: 'Тир MFBF',   x: 684, y: 95, w: 300, h: 72 },
+
+      { id: 'eye_right', label: 'Слабый: Правый', x: 40, y: 215, w: 300, h: 68 },
+      { id: 'eye_left',  label: 'Слабый: Левый',  x: 362, y: 215, w: 300, h: 68 },
+      { id: 'eye_both',  label: 'Оба (50/50)',    x: 684, y: 215, w: 300, h: 68 },
+
+      { id: 'contrast_minus', label: 'Контраст -5%', x: 40, y: 335, w: 220, h: 68 },
+      { id: 'contrast_plus',  label: 'Контраст +5%', x: 280, y: 335, w: 220, h: 68 },
+
+      { id: 'prism_left',  label: '◄ X', x: 540, y: 335, w: 100, h: 68 },
+      { id: 'prism_right', label: 'X ►', x: 652, y: 335, w: 100, h: 68 },
+      { id: 'prism_up',    label: '▲ Y', x: 764, y: 335, w: 100, h: 68 },
+      { id: 'prism_down',  label: '▼ Y', x: 876, y: 335, w: 108, h: 68 },
+
+      { id: 'toggle_run',  label: 'СТАРТ / ПАУЗА (A)', x: 40, y: 455, w: 460, h: 78 },
+      { id: 'prism_reset', label: 'Сброс призмы (L3)', x: 540, y: 455, w: 444, h: 78 }
+    ];
+
+    function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(); }
+    }
+
+    function drawMenu() {
+      mCtx.clearRect(0, 0, 1024, 680);
+      drawRoundedRect(mCtx, 10, 10, 1004, 660, 28, 'rgba(13, 17, 23, 0.90)', '#30363d');
+
+      mCtx.fillStyle = '#58a6ff';
+      mCtx.font = 'bold 34px sans-serif';
+      mCtx.textAlign = 'left';
+      mCtx.fillText('VISION TRAINER XR — НАСТРОЙКИ (кнопка B: скрыть)', 40, 62);
+
+      menuButtons.forEach(btn => {
+        let active = false;
+        if (btn.id === 'mode_' + state.mode) active = true;
+        if (btn.id === 'eye_' + state.eyeMode) active = true;
+        if (btn.id === 'toggle_run' && state.running) active = true;
+
+        const fill = active ? '#238636' : '#21262d';
+        const stroke = active ? '#3fb950' : '#484f58';
+        drawRoundedRect(mCtx, btn.x, btn.y, btn.w, btn.h, 14, fill, stroke);
+
+        mCtx.fillStyle = '#ffffff';
+        mCtx.font = 'bold 26px sans-serif';
+        mCtx.textAlign = 'center';
+        mCtx.textBaseline = 'middle';
+        mCtx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2);
+      });
+
+      // Нижняя строка статуса и рекорда
+      mCtx.fillStyle = '#c9d1d9';
+      mCtx.font = '24px sans-serif';
+      mCtx.textAlign = 'left';
+      const pX = (state.prismX * 100).toFixed(1);
+      const pY = (state.prismY * 100).toFixed(1);
+      mCtx.fillText(
+        `Контраст сильного глаза: ${state.eyeMode === 'both' ? '100%' : state.contrast + '%'}   |   Призма: X=${pX} см, Y=${pY} см   |   Рекорд: ${state.bestContrast}%`,
+        40, 595
+      );
+      mCtx.fillStyle = '#8b949e';
+      mCtx.font = '20px sans-serif';
+      mCtx.fillText('Grip — центровать сцену по взгляду   |   Левый стик — призма   |   Правый стик — контраст', 40, 635);
+
+      menuTexture.needsUpdate = true;
+    }
+
+    // Верхний минималистичный HUD (+15° вверх)
+    const hudCanvas = document.createElement('canvas');
+    hudCanvas.width = 1024;
+    hudCanvas.height = 140;
+    const hCtx = hudCanvas.getContext('2d');
+    const hudTexture = new THREE.CanvasTexture(hudCanvas);
+    const hudMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 0.15),
+      new THREE.MeshBasicMaterial({ map: hudTexture, transparent: true })
+    );
+    hudMesh.position.set(0, 0.52, -1.85);
+    hudMesh.rotation.x = 0.15;
+    hudMesh.layers.set(0);
+    workspace.add(hudMesh);
+
+    let sessionSeconds = 0;
+    let blinkReminderTimer = 0;
+    let showBlinkBreak = false;
+
+    function drawHUD() {
+      hCtx.clearRect(0, 0, 1024, 140);
+      drawRoundedRect(hCtx, 10, 10, 1004, 120, 20, 'rgba(13, 17, 23, 0.78)', headTurnedWarning ? '#f85149' : '#30363d');
+
+      const min = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
+      const sec = String(Math.floor(sessionSeconds % 60)).padStart(2, '0');
+
+      hCtx.textAlign = 'center';
+      hCtx.textBaseline = 'middle';
+
+      if (showBlinkBreak) {
+        hCtx.fillStyle = '#3fb950';
+        hCtx.font = 'bold 34px sans-serif';
+        hCtx.fillText('ПАУЗА 15 СЕК: Поморгай и посмотри вдаль!', 512, 70);
+      } else if (headTurnedWarning && state.mode === 'figure8') {
+        hCtx.fillStyle = '#f85149';
+        hCtx.font = 'bold 32px sans-serif';
+        hCtx.fillText('Держи голову ровно! Следи только глазами (Grip — центровать)', 512, 70);
+      } else {
+        const modeNames = { calibration: 'Калибровка', figure8: 'Восьмёрка', shooter: 'Тир MFBF' };
+        const eyeNames = { right: 'Правый', left: 'Левый', both: 'Оба 50/50' };
+        const extra = state.mode === 'shooter'
+          ? `Серия: ${shooterState.streak}/3  |  Попадания: ${shooterState.hits}`
+          : (state.running ? 'Идёт упражнение' : 'Пауза (жми A)');
+
+        hCtx.fillStyle = '#e6edf3';
+        hCtx.font = 'bold 28px sans-serif';
+        hCtx.fillText(`${min}:${sec}   |   ${modeNames[state.mode]}   |   Глаз: ${eyeNames[state.eyeMode]}   |   Контраст: ${state.eyeMode === 'both' ? 100 : state.contrast}%`, 512, 48);
+        hCtx.fillStyle = '#58a6ff';
+        hCtx.font = '24px sans-serif';
+        hCtx.fillText(extra, 512, 95);
+      }
+      hudTexture.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 8. КОНТРОЛЛЕРЫ, ЛУЧ И ДИХОПТИЧЕСКИЙ ПРИЦЕЛ
+    // =========================================================================
+    const controller0 = renderer.xr.getController(0);
+    const controller1 = renderer.xr.getController(1);
+    scene.add(controller0, controller1);
+
+    // Луч правого контроллера (виден обоим глазам, тонкий)
+    const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -3)]);
+    const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0x58a6ff, transparent: true, opacity: 0.45 }));
+    rayLine.layers.set(0);
+
+    // Кольцо прицела на конце луча — видно ТОЛЬКО СИЛЬНОМУ ГЛАЗУ в тире
+    const reticleMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
+    const reticleMesh = new THREE.Mesh(new THREE.RingGeometry(0.025, 0.04, 24), reticleMat);
+    reticleMesh.position.set(0, 0, -2.0);
+
+    let rightController = controller0;
+    let leftController = controller1;
+
+    function attachRayToRight(ctrl) {
+      rightController = ctrl;
+      ctrl.add(rayLine);
+      ctrl.add(reticleMesh);
+    }
+    attachRayToRight(controller0);
+
+    function updateReticleLayer() {
+      if (state.mode === 'shooter' && state.running) {
+        // Прицел на противоположном глазу от мишени
+        reticleMesh.layers.set(shooterState.targetEye === 2 ? 1 : 2);
+        reticleMat.opacity = state.eyeMode === 'both' ? 0.9 : (state.contrast / 100);
+      } else {
+        reticleMesh.layers.set(0);
+        reticleMat.opacity = 0.8;
+      }
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const tempMatrix = new THREE.Matrix4();
+
+    function handleTrigger(ctrl) {
+      initAudio();
+      tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+      raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+      raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
+
+      // 1. Проверка клика по 3D-меню
+      if (state.menuVisible) {
+        const hits = raycaster.intersectObject(menuMesh);
+        if (hits.length > 0) {
+          const uv = hits[0].uv;
+          const cx = uv.x * 1024;
+          const cy = (1 - uv.y) * 680;
+          for (const btn of menuButtons) {
+            if (cx >= btn.x && cx <= btn.x + btn.w && cy >= btn.y && cy <= btn.y + btn.h) {
+              sfx.click();
+              handleMenuAction(btn.id);
+              return;
+            }
+          }
+        }
+      }
+
+      // 2. Выстрел в тире
+      if (state.mode === 'shooter' && state.running && shooterState.active) {
+        raycaster.layers.enableAll();
+        const hits = raycaster.intersectObject(targetMesh);
+        if (hits.length > 0) registerHit();
+        else registerMiss();
+      }
+    }
+
+    function handleMenuAction(id) {
+      if (id === 'mode_calibration') setMode('calibration');
+      else if (id === 'mode_figure8') setMode('figure8');
+      else if (id === 'mode_shooter') setMode('shooter');
+      else if (id === 'eye_right') { state.eyeMode = 'right'; saveState(); }
+      else if (id === 'eye_left') { state.eyeMode = 'left'; saveState(); }
+      else if (id === 'eye_both') { state.eyeMode = 'both'; saveState(); }
+      else if (id === 'contrast_minus') { state.contrast = Math.max(10, state.contrast - 5); saveState(); }
+      else if (id === 'contrast_plus') { state.contrast = Math.min(100, state.contrast + 5); saveState(); }
+      else if (id === 'prism_left') { state.prismX = Math.max(-0.15, state.prismX - 0.005); saveState(); }
+      else if (id === 'prism_right') { state.prismX = Math.min(0.15, state.prismX + 0.005); saveState(); }
+      else if (id === 'prism_up') { state.prismY = Math.min(0.15, state.prismY + 0.005); saveState(); }
+      else if (id === 'prism_down') { state.prismY = Math.max(-0.15, state.prismY - 0.005); saveState(); }
+      else if (id === 'prism_reset') { state.prismX = 0; state.prismY = 0; saveState(); }
+      else if (id === 'toggle_run') toggleRun();
+
+      applyVisualSettings();
+      drawMenu();
+      drawHUD();
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      state.running = (newMode !== 'calibration');
+      if (newMode === 'shooter') {
+        shooterState.streak = 0;
+        spawnTarget();
+      }
+      applyVisualSettings();
+    }
+
+    function toggleRun() {
+      state.running = !state.running;
+      if (state.mode === 'shooter' && state.running && !shooterState.active) spawnTarget();
+      updateReticleLayer();
+    }
+
+    function recenterWorkspace() {
+      const xrCam = renderer.xr.getCamera();
+      const headPos = new THREE.Vector3();
+      const headDir = new THREE.Vector3();
+      xrCam.getWorldPosition(headPos);
+      xrCam.getWorldDirection(headDir);
+      headDir.y = 0;
+      if (headDir.lengthSq() < 0.001) headDir.set(0, 0, -1);
+      headDir.normalize();
+
+      workspace.position.copy(headPos);
+      const angle = Math.atan2(-headDir.x, -headDir.z);
+      workspace.rotation.set(0, angle, 0);
+      centerForward.copy(headDir);
+      sfx.click();
+    }
+
+    [controller0, controller1].forEach(ctrl => {
+      ctrl.addEventListener('connected', (e) => {
+        if (e.data.handedness === 'right') attachRayToRight(ctrl);
+        if (e.data.handedness === 'left') leftController = ctrl;
+      });
+      ctrl.addEventListener('selectstart', () => handleTrigger(ctrl));
+      ctrl.addEventListener('squeezestart', () => recenterWorkspace());
+    });
+
+    // =========================================================================
+    // 9. ПРИМЕНЕНИЕ НАСТРОЕК (СЛОИ, КОНТРАСТ, ПРИЗМА)
+    // =========================================================================
+    function applyVisualSettings() {
+      calibGroup.visible = (state.mode === 'calibration');
+      fig8Group.visible = (state.mode === 'figure8');
+      shooterGroup.visible = (state.mode === 'shooter');
+      menuMesh.visible = state.menuVisible;
+
+      const c = state.eyeMode === 'both' ? 1.0 : (state.contrast / 100);
+
+      // Калибровочный крест
+      if (state.eyeMode === 'right') {
+        barLeftMat.opacity = c;
+        barRightMat.opacity = 1.0;
+        barLeft.position.set(0, 0, 0);
+        barRight.position.set(state.prismX, state.prismY, 0);
+      } else if (state.eyeMode === 'left') {
+        barLeftMat.opacity = 1.0;
+        barRightMat.opacity = c;
+        barLeft.position.set(state.prismX, state.prismY, 0);
+        barRight.position.set(0, 0, 0);
+      } else {
+        barLeftMat.opacity = 1.0;
+        barRightMat.opacity = 1.0;
+        barLeft.position.set(0, 0, 0);
+        barRight.position.set(0, 0, 0);
+      }
+
+      // Восьмёрка
+      fig8LeftMat.opacity = (state.eyeMode === 'right') ? c : 1.0;
+      fig8RightMat.opacity = (state.eyeMode === 'left') ? c : 1.0;
+
+      updateReticleLayer();
+    }
+
+    // Опрос кнопок и стиков (A, B, X, L3, стики)
+    const prevButtons = { A: false, B: false, X: false, L3: false };
+    let stickCooldown = 0;
+
+    function pollGamepads(dt) {
+      const session = renderer.xr.getSession();
+      if (!session) return;
+      stickCooldown = Math.max(0, stickCooldown - dt);
+
+      for (const source of session.inputSources) {
+        const gp = source.gamepad;
+        if (!gp) continue;
+
+        if (source.handedness === 'left') {
+          // Левый стик — призма X / Y
+          const ax = gp.axes[2] || 0;
+          const ay = gp.axes[3] || 0;
+          if (Math.abs(ax) > 0.25 || Math.abs(ay) > 0.25) {
+            state.prismX = THREE.MathUtils.clamp(state.prismX + ax * dt * 0.08, -0.15, 0.15);
+            state.prismY = THREE.MathUtils.clamp(state.prismY - ay * dt * 0.08, -0.15, 0.15);
+            applyVisualSettings();
+            if (state.menuVisible) drawMenu();
+          }
+          // L3 — сброс призмы
+          const l3 = gp.buttons[3]?.pressed || false;
+          if (l3 && !prevButtons.L3) {
+            state.prismX = 0; state.prismY = 0; saveState(); sfx.click();
+            applyVisualSettings(); drawMenu();
+          }
+          prevButtons.L3 = l3;
+
+          // X — переключение глаза
+          const btnX = gp.buttons[4]?.pressed || false;
+          if (btnX && !prevButtons.X) {
+            const order = ['right', 'left', 'both'];
+            state.eyeMode = order[(order.indexOf(state.eyeMode) + 1) % 3];
+            saveState(); sfx.click(); applyVisualSettings(); drawMenu(); drawHUD();
+          }
+          prevButtons.X = btnX;
+        }
+
+        if (source.handedness === 'right') {
+          // Правый стик вверх/вниз — контраст
+          const ay = gp.axes[3] || 0;
+          if (Math.abs(ay) > 0.5 && stickCooldown <= 0 && state.eyeMode !== 'both') {
+            state.contrast = THREE.MathUtils.clamp(state.contrast + (ay < 0 ? 5 : -5), 10, 100);
+            stickCooldown = 0.2;
+            saveState(); sfx.click(); applyVisualSettings(); drawMenu(); drawHUD();
+          }
+          // A — старт/пауза
+          const btnA = gp.buttons[4]?.pressed || false;
+          if (btnA && !prevButtons.A) {
+            toggleRun(); sfx.click(); drawMenu(); drawHUD();
+          }
+          prevButtons.A = btnA;
+
+          // B — показать/скрыть меню
+          const btnB = gp.buttons[5]?.pressed || false;
+          if (btnB && !prevButtons.B) {
+            state.menuVisible = !state.menuVisible;
+            menuMesh.visible = state.menuVisible;
+            sfx.click();
+          }
+          prevButtons.B = btnB;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 10. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА
+    // =========================================================================
+    let lastTime = performance.now();
+    let hudAccumulator = 0;
+
+    renderer.setAnimationLoop((now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Гарантируем разделение слоёв для левого (1) и правого (2) глаза
+      const xrCam = renderer.xr.getCamera();
+      if (xrCam.isArrayCamera && xrCam.cameras.length >= 2) {
+        xrCam.cameras[0].layers.enable(1);
+        xrCam.cameras[0].layers.disable(2);
+        xrCam.cameras[1].layers.enable(2);
+        xrCam.cameras[1].layers.disable(1);
+      }
+
+      pollGamepads(dt);
+
+      // Таймер сессии и напоминание поморгать каждые 3 минуты (180 сек)
+      sessionSeconds += dt;
+      blinkReminderTimer += dt;
+      if (blinkReminderTimer >= 180 && !showBlinkBreak) {
+        showBlinkBreak = true;
+        blinkReminderTimer = 0;
+        sfx.warn();
+      } else if (showBlinkBreak && blinkReminderTimer >= 15) {
+        showBlinkBreak = false;
+        blinkReminderTimer = 0;
+      }
+
+      // Логика «Восьмёрки» + датчик поворота головы (> 4°)
+      if (state.mode === 'figure8' && state.running && !showBlinkBreak) {
+        const headDir = new THREE.Vector3();
+        xrCam.getWorldDirection(headDir);
+        headDir.y = 0;
+        headDir.normalize();
+        const angleDeg = THREE.MathUtils.radToDeg(headDir.angleTo(centerForward));
+        headTurnedWarning = angleDeg > 4.0;
+
+        if (!headTurnedWarning) {
+          fig8Time += dt * 1.1;
+          const x = Math.sin(fig8Time) * 0.65;
+          const y = Math.sin(fig8Time * 2) * 0.28;
+          fig8SphereL.position.set(x, y, 0);
+          fig8SphereR.position.set(x, y, 0);
+        }
+      } else {
+        headTurnedWarning = false;
+      }
+
+      // Логика 3D-тира
+      if (state.mode === 'shooter' && state.running && shooterState.active && !showBlinkBreak) {
+        shooterState.life += dt;
+        targetHolder.position.addScaledVector(shooterState.vel, dt);
+        if (shooterState.life >= shooterState.maxLife) {
+          registerMiss();
+        }
+      }
+
+      hudAccumulator += dt;
+      if (hudAccumulator >= 0.25) {
+        hudAccumulator = 0;
+        drawHUD();
+      }
+
+      renderer.render(scene, camera);
+    });
+
+    // =========================================================================
+    // 11. ЗАПУСК AR / VR СЕССИИ
+    // =========================================================================
+    const statusEl = document.getElementById('status');
+
+    async function startXR(mode) {
+      initAudio();
+      if (!navigator.xr) {
+        statusEl.textContent = 'WebXR не поддерживается этим браузером. Откройте страницу в браузере Meta Quest 3 по HTTPS.';
+        return;
+      }
+      const supported = await navigator.xr.isSessionSupported(mode);
+      if (!supported) {
+        statusEl.textContent = `Режим ${mode} не поддерживается на этом устройстве.`;
+        return;
+      }
+      try {
+        const session = await navigator.xr.requestSession(mode, {
+          optionalFeatures: ['local-floor', 'bounded-floor']
+        });
+        renderer.xr.setSession(session);
+        renderer.domElement.style.display = 'block';
+
+        // В AR фон прозрачный (passthrough), в VR — тёмно-серый
+        if (mode === 'immersive-ar') {
+          scene.background = null;
+          vrGrid.visible = false;
+        } else {
+          scene.background = new THREE.Color(0x111318);
+          vrGrid.visible = true;
+        }
+
+        applyVisualSettings();
+        drawMenu();
+        drawHUD();
+        setTimeout(recenterWorkspace, 400);
+
+        session.addEventListener('end', () => {
+          renderer.domElement.style.display = 'none';
+        });
+      } catch (err) {
+        statusEl.textContent = 'Ошибка запуска XR: ' + err.message;
+      }
+    }
+
+    document.getElementById('btn-ar').addEventListener('click', () => startXR('immersive-ar'));
+    document.getElementById('btn-vr').addEventListener('click', () => startXR('immersive-vr'));
+  </script>
+</body>
+</html>
