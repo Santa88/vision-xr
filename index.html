@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v14.1 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v14.2 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -68,8 +68,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v14.1</h1>
-  <p class="lead">Объёмные окружения в стиле SteamVR (Серый горизонт и Ночной Космос с чёткими звёздами и полярным сиянием), 3 кнопки запуска, изогнутое HD-меню (1.25x суперсэмплинг) и 10 дихоптических модулей.</p>
+  <h1>Vision Trainer XR v14.2</h1>
+  <p class="lead">Объёмные окружения SteamVR без артефактов FFR (отключена фовеация + сглаженный шейдерный пол), чёткие звёзды, 3 кнопки запуска, изогнутое HD-меню и 10 дихоптических модулей.</p>
 
   <div class="btn-row">
     <button id="btn-vr-grey">Запустить в VR (Серый)</button>
@@ -354,7 +354,7 @@
     };
 
     // =========================================================================
-    // 4. СЦЕНА, ОСВЕЩЕНИЕ И ОБЪЁМНЫЕ ОКРУЖЕНИЯ STEAMVR (КОСМОС + СЕРЫЙ)
+    // 4. СЦЕНА, ШЕЙДЕРНЫЙ ПОЛ БЕЗ FFR-АРТЕФАКТОВ И ОКРУЖЕНИЯ STEAMVR
     // =========================================================================
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 80);
@@ -373,7 +373,106 @@
 
     const centerHeadDir = new THREE.Vector3(0, 0, -1);
 
-    // Чёткий круглый спрайт звезды (без квадратных пикселей и без растяжения у полюсов)
+    // Сглаженный аналитический шейдерный пол (1 draw call, ровная толщина линий, ноль FFR-ступенек)
+    function createAntiAliasedRadialFloor(cfg) {
+      const mat = new THREE.ShaderMaterial({
+        extensions: { derivatives: true },
+        uniforms: {
+          uFloorColor:   { value: new THREE.Color(cfg.floorColor) },
+          uFogColor:     { value: new THREE.Color(cfg.fogColor) },
+          uRingColorA:   { value: new THREE.Color(cfg.ringColorA) },
+          uRingColorB:   { value: new THREE.Color(cfg.ringColorB) },
+          uSpokeColor:   { value: new THREE.Color(cfg.spokeColor) },
+          uAxisColor:    { value: new THREE.Color(cfg.axisColor) },
+          uRingOpacity:  { value: cfg.ringOpacity },
+          uSpokeOpacity: { value: cfg.spokeOpacity },
+          uAxisOpacity:  { value: cfg.axisOpacity },
+          uFogNear:      { value: cfg.fogNear },
+          uFogFar:       { value: cfg.fogFar }
+        },
+        vertexShader: `
+          varying vec2 vFloorPos;
+          varying float vViewDist;
+          void main() {
+            vFloorPos = position.xy;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vViewDist = length(mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uFloorColor;
+          uniform vec3 uFogColor;
+          uniform vec3 uRingColorA;
+          uniform vec3 uRingColorB;
+          uniform vec3 uSpokeColor;
+          uniform vec3 uAxisColor;
+          uniform float uRingOpacity;
+          uniform float uSpokeOpacity;
+          uniform float uAxisOpacity;
+          uniform float uFogNear;
+          uniform float uFogFar;
+
+          varying vec2 vFloorPos;
+          varying float vViewDist;
+
+          void main() {
+            vec2 p = vFloorPos;
+            float r = length(p);
+            vec3 col = uFloorColor;
+
+            if (r > 1.42 && r < 31.0) {
+              float radialMask = smoothstep(1.42, 1.62, r) * (1.0 - smoothstep(26.0, 31.0, r));
+
+              // Концентрические кольца каждые 1.25 м с аналитическим сглаживанием
+              float ringStep = 1.25;
+              float ringCoord = (r - 1.6) / ringStep;
+              float ringDistM = abs(fract(ringCoord + 0.5) - 0.5) * ringStep;
+              float rFw = max(fwidth(r), 0.001);
+              float ringHalfW = max(0.011, rFw * 0.6);
+              float ringLine = 1.0 - smoothstep(ringHalfW * 0.45, ringHalfW + rFw * 0.9, ringDistM);
+              float ringAntiMoire = 1.0 - smoothstep(0.28, 0.92, rFw / ringStep);
+              ringLine *= ringAntiMoire * radialMask;
+
+              float ringIdx = floor(ringCoord + 0.5);
+              vec3 rCol = (mod(ringIdx, 2.0) < 0.5) ? uRingColorA : uRingColorB;
+
+              // 24 радиальных луча (через sin(12*angle) — без разрыва шва на -PI/PI)
+              float ang = atan(p.y, p.x);
+              float spokeSigned = r * sin(12.0 * ang) / 12.0;
+              float sFw = max(fwidth(spokeSigned), 0.001);
+              float spokeHalfW = max(0.009, sFw * 0.55);
+              float spokeLine = 1.0 - smoothstep(spokeHalfW * 0.45, spokeHalfW + sFw * 0.9, abs(spokeSigned));
+              float spokeSpacing = r * 0.261799;
+              float spokeAntiMoire = 1.0 - smoothstep(0.28, 0.92, sFw / max(spokeSpacing, 0.05));
+              spokeLine *= spokeAntiMoire * radialMask;
+
+              col = mix(col, uSpokeColor, spokeLine * uSpokeOpacity);
+              col = mix(col, rCol, ringLine * uRingOpacity);
+
+              // Центральная ось вперёд (p.y > 0 соответствует -Z после поворота на -PI/2)
+              if (uAxisOpacity > 0.01 && p.y > 1.45) {
+                float aFw = max(fwidth(p.x), 0.001);
+                float aHalfW = max(0.014, aFw * 0.65);
+                float axisLine = (1.0 - smoothstep(aHalfW * 0.45, aHalfW + aFw * 0.9, abs(p.x))) * radialMask;
+                col = mix(col, uAxisColor, axisLine * uAxisOpacity);
+              }
+            }
+
+            float fogFactor = smoothstep(uFogNear, uFogFar, vViewDist);
+            col = mix(col, uFogColor, fogFactor);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+        depthWrite: true
+      });
+
+      const mesh = new THREE.Mesh(new THREE.CircleGeometry(33, 64), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = -1.4;
+      return mesh;
+    }
+
     function createCrispStarTexture() {
       const S = 64;
       const c = document.createElement('canvas');
@@ -391,11 +490,10 @@
       return tex;
     }
 
-    // 4.1. Объёмный «Космос» в стиле SteamVR: чёткие 3D-звёзды + сияние + 360° горы + сетка
+    // 4.1. Объёмный «Космос» в стиле SteamVR
     function buildSteamVRSpaceEnvironment() {
       const env = new THREE.Group();
 
-      // Купол: только плавный ночной градиент и мягкое полярное сияние (без размытых звёзд на текстуре)
       const W = 1024, H = 512;
       const skyC = document.createElement('canvas');
       skyC.width = W; skyC.height = H;
@@ -466,7 +564,6 @@
       );
       env.add(skyDome);
 
-      // Чёткие круглые 3D-звёзды с равномерным распределением по верхней полусфере
       const starTex = createCrispStarTexture();
       let seed = 4219;
       const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -476,7 +573,6 @@
         const colors = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
           const theta = rand() * Math.PI * 2;
-          // Равномерная выборка по cos(phi) — звёзды не сбиваются в кучу над головой
           const cosPhi = 0.08 + rand() * 0.92;
           const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
           const rad = 32 + rand() * 4.5;
@@ -512,10 +608,9 @@
         );
       }
 
-      env.add(createStarLayer(520, 0.20, 0.90)); // мелкие резкие звёзды
-      env.add(createStarLayer(130, 0.34, 0.95)); // яркие звёзды
+      env.add(createStarLayer(520, 0.20, 0.90));
+      env.add(createStarLayer(130, 0.34, 0.95));
 
-      // 360° двухслойный силуэт горных хребтов на горизонте (радиус 30 м)
       const mtnC = document.createElement('canvas');
       mtnC.width = 1024; mtnC.height = 192;
       const mCtx = mtnC.getContext('2d');
@@ -555,51 +650,19 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
-      // Тёмный пол
-      const floorDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(33, 64),
-        new THREE.MeshBasicMaterial({ color: 0x050712, fog: true })
-      );
-      floorDisc.rotation.x = -Math.PI / 2;
-      floorDisc.position.y = -1.42;
-      env.add(floorDisc);
-
-      // Светящаяся концентрическая сетка пола как в SteamVR
-      const ringCyanMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, fog: true });
-      const ringVioletMat = new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.34, fog: true });
-      const segs = 80;
-      let ringIdx = 0;
-      for (let r = 1.6; r <= 29; r += 1.25) {
-        const pts = [];
-        for (let i = 0; i <= segs; i++) {
-          const a = (i / segs) * Math.PI * 2;
-          pts.push(new THREE.Vector3(Math.cos(a) * r, -1.4, Math.sin(a) * r));
-        }
-        env.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringIdx % 2 === 0 ? ringCyanMat : ringVioletMat));
-        ringIdx++;
-      }
-
-      const spokePts = [];
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        spokePts.push(
-          new THREE.Vector3(Math.cos(a) * 1.6, -1.4, Math.sin(a) * 1.6),
-          new THREE.Vector3(Math.cos(a) * 29.0, -1.4, Math.sin(a) * 29.0)
-        );
-      }
-      env.add(new THREE.LineSegments(
-        new THREE.BufferGeometry().setFromPoints(spokePts),
-        new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.26, fog: true })
-      ));
-
-      const centerAxis = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(0, -1.398, -1.6),
-          new THREE.Vector3(0, -1.398, -29.0)
-        ]),
-        new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.58, fog: true })
-      );
-      env.add(centerAxis);
+      env.add(createAntiAliasedRadialFloor({
+        floorColor: 0x050712,
+        fogColor: SPACE_HEX,
+        ringColorA: 0x38bdf8,
+        ringColorB: 0x818cf8,
+        spokeColor: 0x6366f1,
+        axisColor: 0x7dd3fc,
+        ringOpacity: 0.56,
+        spokeOpacity: 0.34,
+        axisOpacity: 0.65,
+        fogNear: 12.0,
+        fogFar: 32.0
+      }));
 
       env.traverse(o => o.layers.set(0));
       return env;
@@ -609,7 +672,7 @@
     vrSpaceEnv.visible = false;
     workspace.add(vrSpaceEnv);
 
-    // 4.2. Объёмная серая комната в стиле SteamVR (нейтрально-серый #808080 на уровне глаз)
+    // 4.2. Объёмная серая комната в стиле SteamVR (#808080 на уровне глаз)
     function buildSteamVRGreyEnvironment() {
       const env = new THREE.Group();
 
@@ -685,37 +748,19 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
-      const floorDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(33, 64),
-        new THREE.MeshBasicMaterial({ color: 0x737373, fog: true })
-      );
-      floorDisc.rotation.x = -Math.PI / 2;
-      floorDisc.position.y = -1.42;
-      env.add(floorDisc);
-
-      const ringMat = new THREE.LineBasicMaterial({ color: 0x9b9b9b, transparent: true, opacity: 0.62, fog: true });
-      const segs = 72;
-      for (let r = 1.6; r <= 29; r += 1.25) {
-        const pts = [];
-        for (let i = 0; i <= segs; i++) {
-          const a = (i / segs) * Math.PI * 2;
-          pts.push(new THREE.Vector3(Math.cos(a) * r, -1.4, Math.sin(a) * r));
-        }
-        env.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
-      }
-
-      const spokePts = [];
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        spokePts.push(
-          new THREE.Vector3(Math.cos(a) * 1.6, -1.4, Math.sin(a) * 1.6),
-          new THREE.Vector3(Math.cos(a) * 29.0, -1.4, Math.sin(a) * 29.0)
-        );
-      }
-      env.add(new THREE.LineSegments(
-        new THREE.BufferGeometry().setFromPoints(spokePts),
-        new THREE.LineBasicMaterial({ color: 0xa6a6a6, transparent: true, opacity: 0.42, fog: true })
-      ));
+      env.add(createAntiAliasedRadialFloor({
+        floorColor: 0x737373,
+        fogColor: GREY_HEX,
+        ringColorA: 0xa0a0a0,
+        ringColorB: 0x969696,
+        spokeColor: 0xa6a6a6,
+        axisColor: 0xb0b0b0,
+        ringOpacity: 0.62,
+        spokeOpacity: 0.42,
+        axisOpacity: 0.0,
+        fogNear: 11.0,
+        fogFar: 31.0
+      }));
 
       env.traverse(o => o.layers.set(0));
       return env;
@@ -2068,12 +2113,12 @@
       mCtx.textBaseline = 'alphabetic';
       mCtx.fillText('VISION TRAINER XR', 24, 58);
 
-      drawRoundedRect(mCtx, 336, 33, 82, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
+      drawRoundedRect(mCtx, 336, 33, 84, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
       mCtx.fillStyle = '#7dd3fc';
       mCtx.font = '800 20px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v14.1', 377, 48);
+      mCtx.fillText('v14.2', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1';
       mCtx.font = '600 20px sans-serif';
@@ -3178,6 +3223,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.xr.enabled = true;
+      try { if (typeof renderer.xr.setFoveation === 'function') renderer.xr.setFoveation(0); } catch (e) {}
       document.body.appendChild(renderer.domElement);
       renderer.domElement.style.display = 'none';
 
@@ -3230,7 +3276,6 @@
           return;
         }
 
-        // Корректно закрываем старую сессию, если она ещё активна
         if (activeSession) {
           try { await activeSession.end(); } catch (e) {}
           activeSession = null;
@@ -3250,12 +3295,14 @@
         ensureRenderer(isCurrentSessionAR);
 
         try { renderer.xr.setFramebufferScaleFactor(1.25); } catch (e) {}
+        try { if (typeof renderer.xr.setFoveation === 'function') renderer.xr.setFoveation(0); } catch (e) {}
 
         const session = await navigator.xr.requestSession(mode, {
           optionalFeatures: ['local-floor', 'bounded-floor']
         });
         activeSession = session;
         await renderer.xr.setSession(session);
+        try { if (typeof renderer.xr.setFoveation === 'function') renderer.xr.setFoveation(0); } catch (e) {}
         renderer.domElement.style.display = 'block';
 
         if (isCurrentSessionAR) {
