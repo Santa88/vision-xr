@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v14 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v14.1 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -30,6 +30,7 @@
       transition: transform 0.15s, opacity 0.15s;
     }
     button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     #btn-vr-grey { background: #475569; color: #fff; border: 1px solid #64748b; }
     #btn-vr-space { background: linear-gradient(135deg, #4f46e5, #db2777); color: #fff; }
     #btn-ar { background: #10b981; color: #052e16; }
@@ -56,7 +57,7 @@
     .card h3 { color: #38bdf8; margin-bottom: 10px; font-size: 1.02rem; }
     .card ul { padding-left: 18px; color: #cbd5e1; }
     .card li { margin-bottom: 6px; }
-    #status { margin-top: 8px; font-size: 0.9rem; color: #fb923c; min-height: 20px; }
+    #status { margin-top: 8px; margin-bottom: 10px; font-size: 0.9rem; color: #fb923c; min-height: 20px; max-width: 640px; }
   </style>
   <script type="importmap">
     {
@@ -67,8 +68,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v14</h1>
-  <p class="lead">Объёмные окружения в стиле SteamVR (Серый горизонт и Ночной Космос с полярным сиянием), 3 кнопки запуска, изогнутое HD-меню (1.25x суперсэмплинг) и 10 дихоптических модулей.</p>
+  <h1>Vision Trainer XR v14.1</h1>
+  <p class="lead">Объёмные окружения в стиле SteamVR (Серый горизонт и Ночной Космос с чёткими звёздами и полярным сиянием), 3 кнопки запуска, изогнутое HD-меню (1.25x суперсэмплинг) и 10 дихоптических модулей.</p>
 
   <div class="btn-row">
     <button id="btn-vr-grey">Запустить в VR (Серый)</button>
@@ -153,7 +154,7 @@
       mode: 'calibration',
       eyeMode: 'right',
       gunType: 'raygun',
-      vrTheme: 'grey', // 'grey' | 'space'
+      vrTheme: 'grey',
       pinballSpeed: 1.0,
       contrast: 50,
       prismX: 0,
@@ -201,6 +202,8 @@
     let renderer = null;
     let currentRendererAlpha = null;
     let isCurrentSessionAR = false;
+    let activeSession = null;
+    let isStartingXR = false;
 
     function getPrismOffsetForEye(eyeLayer) {
       if ((state.eyeMode === 'right' && eyeLayer === 2) ||
@@ -370,11 +373,29 @@
 
     const centerHeadDir = new THREE.Vector3(0, 0, -1);
 
-    // 4.1. Объёмный «Космос» в стиле SteamVR: звёзды + полярное сияние + 360° горы + неоновая сетка
+    // Чёткий круглый спрайт звезды (без квадратных пикселей и без растяжения у полюсов)
+    function createCrispStarTexture() {
+      const S = 64;
+      const c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      g.addColorStop(0.00, 'rgba(255, 255, 255, 1.0)');
+      g.addColorStop(0.28, 'rgba(255, 255, 255, 0.92)');
+      g.addColorStop(0.55, 'rgba(220, 235, 255, 0.30)');
+      g.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 4.1. Объёмный «Космос» в стиле SteamVR: чёткие 3D-звёзды + сияние + 360° горы + сетка
     function buildSteamVRSpaceEnvironment() {
       const env = new THREE.Group();
 
-      // Бесшовный 360° купол ночного неба с вертикальным полярным сиянием (розово-фиолетово-голубые переливы)
+      // Купол: только плавный ночной градиент и мягкое полярное сияние (без размытых звёзд на текстуре)
       const W = 1024, H = 512;
       const skyC = document.createElement('canvas');
       skyC.width = W; skyC.height = H;
@@ -383,8 +404,7 @@
       const d = img.data;
 
       for (let y = 0; y < H; y++) {
-        const ny = y / (H - 1); // 0 = зенит, 0.5 = горизонт, 1 = надир
-        // Базовый глубокий ночной градиент
+        const ny = y / (H - 1);
         let baseR = 4, baseG = 6, baseB = 16;
         if (ny < 0.5) {
           const t = ny / 0.5;
@@ -398,28 +418,25 @@
           baseB = 36 * (1 - t) + 12 * t;
         }
 
-        // Вертикальный профиль сияния: пик прямо над горным горизонтом, мягкие столбы вверх
         let vertAurora = 0;
         let horizonGlow = 0;
         if (ny < 0.54) {
-          const h = Math.max(0, (0.53 - ny) / 0.44); // 0 у горизонта -> 1 высоко в небе
+          const h = Math.max(0, (0.53 - ny) / 0.44);
           vertAurora = Math.exp(-Math.pow((h - 0.14) / 0.36, 2)) * Math.min(1, h / 0.05);
           horizonGlow = Math.exp(-Math.pow((ny - 0.485) / 0.065, 2));
         }
 
         for (let x = 0; x < W; x++) {
-          const a = (x / W) * Math.PI * 2; // 0..2PI, бесшовное замыкание 360°
+          const a = (x / W) * Math.PI * 2;
           let r = baseR, g = baseG, b = baseB;
 
           if (vertAurora > 0.002 || horizonGlow > 0.002) {
-            // Вертикальные световые шторы и мягкие лучи полярного сияния
             const curtain = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(a * 3 + 0.6) * Math.cos(a * 5 - 0.4));
             const ray1 = Math.pow(0.5 + 0.5 * Math.sin(a * 17 + Math.sin(a * 6) * 1.4), 2.1);
             const ray2 = Math.pow(0.5 + 0.5 * Math.cos(a * 29 - Math.cos(a * 8) * 1.1), 2.4);
             const ray3 = Math.pow(0.5 + 0.5 * Math.sin(a * 43 + 0.9), 2.8);
             const rays = (0.30 + 0.70 * (0.52 * ray1 + 0.33 * ray2 + 0.15 * ray3)) * curtain;
 
-            // Перелив цветов по кругу: розово-малиновый <-> фиолетовый <-> голубой
             const pinkMix = 0.5 + 0.5 * Math.sin(a * 2 + 1.1 + Math.sin(a * 4) * 0.35);
             const cyanMix = 0.5 + 0.5 * Math.cos(a * 3 - 0.5);
             const aurR = 85 + pinkMix * 160;
@@ -441,23 +458,6 @@
       }
       sCtx.putImageData(img, 0, 0);
 
-      // Мелкие звёзды на верхнем полушарии купола (детерминированный псевдорандом)
-      let seed = 4219;
-      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      for (let i = 0; i < 420; i++) {
-        const sx = rand() * W;
-        const sy = rand() * (H * 0.45);
-        const sr = 0.55 + rand() * 1.15;
-        const alpha = 0.35 + rand() * 0.65;
-        const tint = rand();
-        sCtx.fillStyle = tint < 0.2
-          ? `rgba(186, 230, 253, ${alpha})`
-          : (tint < 0.35 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`);
-        sCtx.beginPath();
-        sCtx.arc(sx, sy, sr, 0, Math.PI * 2);
-        sCtx.fill();
-      }
-
       const skyTex = new THREE.CanvasTexture(skyC);
       skyTex.colorSpace = THREE.SRGBColorSpace;
       const skyDome = new THREE.Mesh(
@@ -466,32 +466,54 @@
       );
       env.add(skyDome);
 
-      // Объёмные 3D-звёзды на дистанции 31–35 м (дают мягкий стереообъём ночному небу)
-      const starCount = 240;
-      const starPositions = new Float32Array(starCount * 3);
-      const starColors = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        const theta = rand() * Math.PI * 2;
-        const phi = 0.12 + rand() * (Math.PI * 0.40); // только верхнее небо над горами
-        const rad = 31 + rand() * 4;
-        starPositions[i * 3]     = rad * Math.sin(phi) * Math.cos(theta);
-        starPositions[i * 3 + 1] = rad * Math.cos(phi);
-        starPositions[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+      // Чёткие круглые 3D-звёзды с равномерным распределением по верхней полусфере
+      const starTex = createCrispStarTexture();
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-        const cPick = rand();
-        const br = 0.65 + rand() * 0.35;
-        starColors[i * 3]     = (cPick < 0.25 ? 0.72 : 1.0) * br;
-        starColors[i * 3 + 1] = (cPick < 0.40 ? 0.85 : 0.96) * br;
-        starColors[i * 3 + 2] = 1.0 * br;
+      function createStarLayer(count, pointSize, opacity) {
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const theta = rand() * Math.PI * 2;
+          // Равномерная выборка по cos(phi) — звёзды не сбиваются в кучу над головой
+          const cosPhi = 0.08 + rand() * 0.92;
+          const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+          const rad = 32 + rand() * 4.5;
+          positions[i * 3]     = rad * sinPhi * Math.cos(theta);
+          positions[i * 3 + 1] = rad * cosPhi;
+          positions[i * 3 + 2] = rad * sinPhi * Math.sin(theta);
+
+          const tint = rand();
+          const br = 0.55 + rand() * 0.45;
+          if (tint < 0.22) {
+            colors[i * 3] = 0.72 * br; colors[i * 3 + 1] = 0.88 * br; colors[i * 3 + 2] = 1.0 * br;
+          } else if (tint < 0.36) {
+            colors[i * 3] = 1.0 * br; colors[i * 3 + 1] = 0.82 * br; colors[i * 3 + 2] = 0.98 * br;
+          } else {
+            colors[i * 3] = 1.0 * br; colors[i * 3 + 1] = 0.98 * br; colors[i * 3 + 2] = 0.95 * br;
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        return new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({
+            size: pointSize,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false
+          })
+        );
       }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-      starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
-      const starPoints = new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, fog: false })
-      );
-      env.add(starPoints);
+
+      env.add(createStarLayer(520, 0.20, 0.90)); // мелкие резкие звёзды
+      env.add(createStarLayer(130, 0.34, 0.95)); // яркие звёзды
 
       // 360° двухслойный силуэт горных хребтов на горизонте (радиус 30 м)
       const mtnC = document.createElement('canvas');
@@ -499,7 +521,6 @@
       const mCtx = mtnC.getContext('2d');
       mCtx.clearRect(0, 0, 1024, 192);
 
-      // Дальний фиолетово-синий хребет
       mCtx.beginPath();
       mCtx.moveTo(0, 192);
       for (let x = 0; x <= 1024; x += 6) {
@@ -512,7 +533,6 @@
       mCtx.fillStyle = 'rgba(28, 19, 48, 0.88)';
       mCtx.fill();
 
-      // Ближний тёмный хребет
       mCtx.beginPath();
       mCtx.moveTo(0, 192);
       for (let x = 0; x <= 1024; x += 5) {
@@ -535,7 +555,7 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
-      // Тёмный пол (плавно растворяется в тумане на горизонте)
+      // Тёмный пол
       const floorDisc = new THREE.Mesh(
         new THREE.CircleGeometry(33, 64),
         new THREE.MeshBasicMaterial({ color: 0x050712, fog: true })
@@ -559,7 +579,6 @@
         ringIdx++;
       }
 
-      // 24 радиальных луча к горизонту
       const spokePts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
@@ -573,7 +592,6 @@
         new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.26, fog: true })
       ));
 
-      // Светлая центральная направляющая линия вперёд (как в SteamVR)
       const centerAxis = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([
           new THREE.Vector3(0, -1.398, -1.6),
@@ -2050,12 +2068,12 @@
       mCtx.textBaseline = 'alphabetic';
       mCtx.fillText('VISION TRAINER XR', 24, 58);
 
-      drawRoundedRect(mCtx, 336, 33, 66, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
+      drawRoundedRect(mCtx, 336, 33, 82, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
       mCtx.fillStyle = '#7dd3fc';
       mCtx.font = '800 20px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v14', 369, 48);
+      mCtx.fillText('v14.1', 377, 48);
 
       mCtx.fillStyle = '#cbd5e1';
       mCtx.font = '600 20px sans-serif';
@@ -3004,7 +3022,7 @@
     }
 
     // =========================================================================
-    // 16. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА И ЗАПУСК AR / VR
+    // 16. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА И ЗАЩИЩЁННЫЙ ЗАПУСК AR / VR
     // =========================================================================
     let lastTime = performance.now();
     const _headDir3D = new THREE.Vector3();
@@ -3189,19 +3207,41 @@
     }
 
     const statusEl = document.getElementById('status');
+    const launchBtns = [
+      document.getElementById('btn-vr-grey'),
+      document.getElementById('btn-vr-space'),
+      document.getElementById('btn-ar')
+    ];
+
+    function setLaunchButtonsDisabled(disabled) {
+      launchBtns.forEach(b => { b.disabled = disabled; });
+    }
 
     async function startXR(mode, forcedTheme = null) {
-      initAudio();
-      if (!navigator.xr) {
-        statusEl.textContent = 'WebXR не поддерживается этим браузером. Откройте страницу в Meta Quest Browser по HTTPS.';
-        return;
-      }
-      const supported = await navigator.xr.isSessionSupported(mode);
-      if (!supported) {
-        statusEl.textContent = `Режим ${mode} не поддерживается на этом устройстве.`;
-        return;
-      }
+      if (isStartingXR) return;
+      isStartingXR = true;
+      statusEl.textContent = '';
+      setLaunchButtonsDisabled(true);
+
       try {
+        initAudio();
+        if (!navigator.xr) {
+          statusEl.textContent = 'WebXR не поддерживается этим браузером. Откройте страницу в Meta Quest Browser по HTTPS.';
+          return;
+        }
+
+        // Корректно закрываем старую сессию, если она ещё активна
+        if (activeSession) {
+          try { await activeSession.end(); } catch (e) {}
+          activeSession = null;
+        }
+
+        const supported = await navigator.xr.isSessionSupported(mode);
+        if (!supported) {
+          statusEl.textContent = `Режим ${mode} не поддерживается на этом устройстве.`;
+          return;
+        }
+
         isCurrentSessionAR = (mode === 'immersive-ar');
         if (!isCurrentSessionAR && forcedTheme) {
           state.vrTheme = forcedTheme;
@@ -3214,7 +3254,8 @@
         const session = await navigator.xr.requestSession(mode, {
           optionalFeatures: ['local-floor', 'bounded-floor']
         });
-        renderer.xr.setSession(session);
+        activeSession = session;
+        await renderer.xr.setSession(session);
         renderer.domElement.style.display = 'block';
 
         if (isCurrentSessionAR) {
@@ -3233,10 +3274,20 @@
         setTimeout(recenterWorkspace, 400);
 
         session.addEventListener('end', () => {
+          activeSession = null;
           renderer.domElement.style.display = 'none';
+          setLaunchButtonsDisabled(false);
         });
       } catch (err) {
-        statusEl.textContent = 'Ошибка запуска XR: ' + err.message;
+        if (err.message && err.message.includes('already an active')) {
+          statusEl.textContent = 'Предыдущая XR-сессия ещё не закрылась в браузере. Закрой другие VR-вкладки или обнови страницу (↻) и попробуй снова.';
+        } else {
+          statusEl.textContent = 'Ошибка запуска XR: ' + err.message;
+        }
+        if (!activeSession) setLaunchButtonsDisabled(false);
+      } finally {
+        isStartingXR = false;
+        if (!activeSession) setLaunchButtonsDisabled(false);
       }
     }
 
