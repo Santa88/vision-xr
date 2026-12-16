@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v14.2 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v14.3 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -68,8 +68,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v14.2</h1>
-  <p class="lead">Объёмные окружения SteamVR без артефактов FFR (отключена фовеация + сглаженный шейдерный пол), чёткие звёзды, 3 кнопки запуска, изогнутое HD-меню и 10 дихоптических модулей.</p>
+  <h1>Vision Trainer XR v14.3</h1>
+  <p class="lead">Объёмные окружения SteamVR без артефактов FFR с корректным sRGB-полом и мягким серым горизонтом, чёткие звёзды, 3 кнопки запуска, изогнутое HD-меню и 10 дихоптических модулей.</p>
 
   <div class="btn-row">
     <button id="btn-vr-grey">Запустить в VR (Серый)</button>
@@ -354,7 +354,7 @@
     };
 
     // =========================================================================
-    // 4. СЦЕНА, ШЕЙДЕРНЫЙ ПОЛ БЕЗ FFR-АРТЕФАКТОВ И ОКРУЖЕНИЯ STEAMVR
+    // 4. СЦЕНА, ШЕЙДЕРНЫЙ ПОЛ (С КОРРЕКТНЫМ sRGB) И ОКРУЖЕНИЯ STEAMVR
     // =========================================================================
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 80);
@@ -373,7 +373,7 @@
 
     const centerHeadDir = new THREE.Vector3(0, 0, -1);
 
-    // Сглаженный аналитический шейдерный пол (1 draw call, ровная толщина линий, ноль FFR-ступенек)
+    // Сглаженный аналитический шейдерный пол с корректным выводом в sRGB (#include <colorspace_fragment>)
     function createAntiAliasedRadialFloor(cfg) {
       const mat = new THREE.ShaderMaterial({
         extensions: { derivatives: true },
@@ -422,9 +422,8 @@
             vec3 col = uFloorColor;
 
             if (r > 1.42 && r < 31.0) {
-              float radialMask = smoothstep(1.42, 1.62, r) * (1.0 - smoothstep(26.0, 31.0, r));
+              float radialMask = smoothstep(1.42, 1.62, r) * (1.0 - smoothstep(25.0, 31.0, r));
 
-              // Концентрические кольца каждые 1.25 м с аналитическим сглаживанием
               float ringStep = 1.25;
               float ringCoord = (r - 1.6) / ringStep;
               float ringDistM = abs(fract(ringCoord + 0.5) - 0.5) * ringStep;
@@ -437,7 +436,6 @@
               float ringIdx = floor(ringCoord + 0.5);
               vec3 rCol = (mod(ringIdx, 2.0) < 0.5) ? uRingColorA : uRingColorB;
 
-              // 24 радиальных луча (через sin(12*angle) — без разрыва шва на -PI/PI)
               float ang = atan(p.y, p.x);
               float spokeSigned = r * sin(12.0 * ang) / 12.0;
               float sFw = max(fwidth(spokeSigned), 0.001);
@@ -450,7 +448,6 @@
               col = mix(col, uSpokeColor, spokeLine * uSpokeOpacity);
               col = mix(col, rCol, ringLine * uRingOpacity);
 
-              // Центральная ось вперёд (p.y > 0 соответствует -Z после поворота на -PI/2)
               if (uAxisOpacity > 0.01 && p.y > 1.45) {
                 float aFw = max(fwidth(p.x), 0.001);
                 float aHalfW = max(0.014, aFw * 0.65);
@@ -462,6 +459,7 @@
             float fogFactor = smoothstep(uFogNear, uFogFar, vViewDist);
             col = mix(col, uFogColor, fogFactor);
             gl_FragColor = vec4(col, 1.0);
+            #include <colorspace_fragment>
           }
         `,
         depthWrite: true
@@ -651,17 +649,17 @@
       env.add(mtnRing);
 
       env.add(createAntiAliasedRadialFloor({
-        floorColor: 0x050712,
+        floorColor: 0x060814,
         fogColor: SPACE_HEX,
         ringColorA: 0x38bdf8,
         ringColorB: 0x818cf8,
         spokeColor: 0x6366f1,
         axisColor: 0x7dd3fc,
-        ringOpacity: 0.56,
-        spokeOpacity: 0.34,
-        axisOpacity: 0.65,
+        ringOpacity: 0.44,
+        spokeOpacity: 0.25,
+        axisOpacity: 0.55,
         fogNear: 12.0,
-        fogFar: 32.0
+        fogFar: 31.0
       }));
 
       env.traverse(o => o.layers.set(0));
@@ -672,7 +670,7 @@
     vrSpaceEnv.visible = false;
     workspace.add(vrSpaceEnv);
 
-    // 4.2. Объёмная серая комната в стиле SteamVR (#808080 на уровне глаз)
+    // 4.2. Объёмная серая комната в стиле SteamVR (мягкий клинический #808080)
     function buildSteamVRGreyEnvironment() {
       const env = new THREE.Group();
 
@@ -680,19 +678,19 @@
       skyC.width = 512; skyC.height = 256;
       const sCtx = skyC.getContext('2d');
       const vGrad = sCtx.createLinearGradient(0, 0, 0, 256);
-      vGrad.addColorStop(0.00, '#6e6e6e');
-      vGrad.addColorStop(0.32, '#787878');
+      vGrad.addColorStop(0.00, '#727272');
+      vGrad.addColorStop(0.32, '#7b7b7b');
       vGrad.addColorStop(0.46, '#808080');
-      vGrad.addColorStop(0.54, '#808080');
-      vGrad.addColorStop(0.66, '#747474');
-      vGrad.addColorStop(1.00, '#666666');
+      vGrad.addColorStop(0.56, '#808080');
+      vGrad.addColorStop(0.68, '#7b7b7b');
+      vGrad.addColorStop(1.00, '#747474');
       sCtx.fillStyle = vGrad;
       sCtx.fillRect(0, 0, 512, 256);
 
       for (let i = 0; i < 36; i++) {
         const x = (i / 36) * 512;
         const w = 6 + (i % 5) * 4;
-        const alpha = 0.025 + ((i * 7) % 5) * 0.008;
+        const alpha = 0.022 + ((i * 7) % 5) * 0.007;
         const pGrad = sCtx.createLinearGradient(0, 52, 0, 126);
         pGrad.addColorStop(0, 'rgba(220,225,235,0)');
         pGrad.addColorStop(0.55, `rgba(220,225,235,${alpha})`);
@@ -723,7 +721,7 @@
       }
       mCtx.lineTo(1024, 192);
       mCtx.closePath();
-      mCtx.fillStyle = 'rgba(112, 114, 118, 0.72)';
+      mCtx.fillStyle = 'rgba(116, 118, 121, 0.58)';
       mCtx.fill();
 
       mCtx.beginPath();
@@ -735,7 +733,7 @@
       }
       mCtx.lineTo(1024, 192);
       mCtx.closePath();
-      mCtx.fillStyle = 'rgba(98, 100, 104, 0.85)';
+      mCtx.fillStyle = 'rgba(108, 110, 113, 0.72)';
       mCtx.fill();
 
       const mtnTex = new THREE.CanvasTexture(mtnC);
@@ -748,18 +746,19 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
+      // Мягкий нейтрально-серый пол, плавно уходящий в #808080 горизонт
       env.add(createAntiAliasedRadialFloor({
-        floorColor: 0x737373,
+        floorColor: 0x7b7b7b,
         fogColor: GREY_HEX,
-        ringColorA: 0xa0a0a0,
-        ringColorB: 0x969696,
-        spokeColor: 0xa6a6a6,
-        axisColor: 0xb0b0b0,
-        ringOpacity: 0.62,
-        spokeOpacity: 0.42,
+        ringColorA: 0x8e8e8e,
+        ringColorB: 0x8a8a8a,
+        spokeColor: 0x909090,
+        axisColor: 0x989898,
+        ringOpacity: 0.42,
+        spokeOpacity: 0.28,
         axisOpacity: 0.0,
-        fogNear: 11.0,
-        fogFar: 31.0
+        fogNear: 8.0,
+        fogFar: 26.0
       }));
 
       env.traverse(o => o.layers.set(0));
@@ -2118,7 +2117,7 @@
       mCtx.font = '800 20px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v14.2', 378, 48);
+      mCtx.fillText('v14.3', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1';
       mCtx.font = '600 20px sans-serif';
@@ -2826,13 +2825,13 @@
       if (state.vrTheme === 'grey') {
         scene.background = new THREE.Color(GREY_HEX);
         renderer.setClearColor(GREY_HEX, 1);
-        scene.fog = new THREE.Fog(GREY_HEX, 11, 32);
+        scene.fog = new THREE.Fog(GREY_HEX, 8, 26);
         vrGreyEnv.visible = true;
         vrSpaceEnv.visible = false;
       } else {
         scene.background = new THREE.Color(SPACE_HEX);
         renderer.setClearColor(SPACE_HEX, 1);
-        scene.fog = new THREE.Fog(SPACE_HEX, 12, 33);
+        scene.fog = new THREE.Fog(SPACE_HEX, 12, 31);
         vrGreyEnv.visible = false;
         vrSpaceEnv.visible = true;
       }
