@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v13 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v14 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -18,11 +18,11 @@
       text-align: center;
     }
     h1 { font-size: 1.8rem; margin-bottom: 8px; color: #38bdf8; }
-    .lead { color: #94a3b8; max-width: 650px; line-height: 1.5; margin-bottom: 22px; }
-    .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+    .lead { color: #94a3b8; max-width: 660px; line-height: 1.5; margin-bottom: 22px; }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
     button {
-      padding: 15px 26px;
-      font-size: 1.05rem;
+      padding: 15px 24px;
+      font-size: 1.02rem;
       font-weight: 600;
       border: none;
       border-radius: 12px;
@@ -30,12 +30,13 @@
       transition: transform 0.15s, opacity 0.15s;
     }
     button:active { transform: scale(0.97); }
-    #btn-vr { background: #3b82f6; color: #fff; }
+    #btn-vr-grey { background: #475569; color: #fff; border: 1px solid #64748b; }
+    #btn-vr-space { background: linear-gradient(135deg, #4f46e5, #db2777); color: #fff; }
     #btn-ar { background: #10b981; color: #052e16; }
     .note {
       color: #94a3b8;
       font-size: 0.86rem;
-      max-width: 620px;
+      max-width: 640px;
       margin-bottom: 20px;
       line-height: 1.45;
     }
@@ -66,14 +67,15 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v13</h1>
-  <p class="lead">Объёмная серая сцена в стиле SteamVR, изогнутое HD-меню (1.25x суперсэмплинг), 3D-консоль «Габор», квантовый портал «Габор-Зум» и обновлённый «Пинбол» без застреваний.</p>
+  <h1>Vision Trainer XR v14</h1>
+  <p class="lead">Объёмные окружения в стиле SteamVR (Серый горизонт и Ночной Космос с полярным сиянием), 3 кнопки запуска, изогнутое HD-меню (1.25x суперсэмплинг) и 10 дихоптических модулей.</p>
 
   <div class="btn-row">
-    <button id="btn-vr">Запустить в VR (рекомендуется для терапии)</button>
+    <button id="btn-vr-grey">Запустить в VR (Серый)</button>
+    <button id="btn-vr-space">Запустить в VR (Космос)</button>
     <button id="btn-ar">Запустить в AR (в комнате)</button>
   </div>
-  <p class="note"><b>Совет:</b> для честной борьбы с подавлением глаза используй <b>VR → Серый фон</b> (в меню) — теперь с объёмным горизонтом, но без лишней нагрузки на зрение.</p>
+  <p class="note"><b>Совет:</b> для «Габора» и точного баланса контраста лучше подходит <b>VR (Серый)</b>, для игр и релаксации — <b>VR (Космос)</b>. Переключать фон можно в любой момент прямо в 3D-меню.</p>
   <div id="status"></div>
 
   <div class="card">
@@ -121,7 +123,7 @@
       },
       gabor: {
         title: 'ГАБОР — 3D-консоль «Нейро-Декодер» (3–4 мин)',
-        text: 'В верхнем сканере — эталон чистой синусоиды Габора на клиническом сером поле #808080. Ниже — 4 линзы. Выстрели в совпадающий угол, чтобы зарядить ячейки серии. В 50/50 эталон и варианты видны разным глазам.'
+        text: 'В верхнем сканере — эталон чистой синусоиды Габора на сером поле #808080. Ниже — 4 линзы. Выстрели в совпадающий угол, чтобы зарядить ячейки серии. В 50/50 эталон и варианты видны разным глазам.'
       },
       gabor_zoom: {
         title: 'ГАБОР-ЗУМ — квантовый портал глубины (2–4 мин)',
@@ -141,17 +143,17 @@
     const GUN_ORDER = ['raygun', 'toony', 'blunder'];
     const PINBALL_SPEEDS = [0.6, 0.8, 1.0, 1.25, 1.5, 1.8];
     const GREY_HEX = 0x808080;
-    const SPACE_HEX = 0x090d16;
+    const SPACE_HEX = 0x060814;
 
     // =========================================================================
     // 2. СОСТОЯНИЕ И СОХРАНЕНИЕ
     // =========================================================================
-    const STORAGE_KEY = 'quest3_vision_trainer_v13';
+    const STORAGE_KEY = 'quest3_vision_trainer_v14';
     const defaultState = {
       mode: 'calibration',
       eyeMode: 'right',
       gunType: 'raygun',
-      vrTheme: 'grey', // 'grey' (SteamVR серый горизонт) | 'space' (тёмный космос)
+      vrTheme: 'grey', // 'grey' | 'space'
       pinballSpeed: 1.0,
       contrast: 50,
       prismX: 0,
@@ -166,8 +168,8 @@
     try {
       const saved = JSON.parse(
         localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem('quest3_vision_trainer_v12') ||
-        localStorage.getItem('quest3_vision_trainer_v11')
+        localStorage.getItem('quest3_vision_trainer_v13') ||
+        localStorage.getItem('quest3_vision_trainer_v12')
       );
       if (saved) {
         state.eyeMode = saved.eyeMode || 'right';
@@ -349,7 +351,7 @@
     };
 
     // =========================================================================
-    // 4. СЦЕНА, ОСВЕЩЕНИЕ И ОБЪЁМНАЯ СЕРАЯ КОМНАТА В СТИЛЕ STEAMVR
+    // 4. СЦЕНА, ОСВЕЩЕНИЕ И ОБЪЁМНЫЕ ОКРУЖЕНИЯ STEAMVR (КОСМОС + СЕРЫЙ)
     // =========================================================================
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 80);
@@ -368,16 +370,224 @@
 
     const centerHeadDir = new THREE.Vector3(0, 0, -1);
 
-    // 4.1. Тёмный VR-космос
-    const vrSpaceEnv = new THREE.Group();
-    const spaceDome = new THREE.Mesh(
-      new THREE.SphereGeometry(36, 24, 16),
-      new THREE.MeshBasicMaterial({ color: SPACE_HEX, side: THREE.BackSide, depthWrite: false, fog: false })
-    );
-    const spaceGrid = new THREE.GridHelper(28, 36, 0x1e3a5f, 0x111827);
-    spaceGrid.position.y = -1.4;
-    vrSpaceEnv.add(spaceDome, spaceGrid);
-    vrSpaceEnv.traverse(o => o.layers.set(0));
+    // 4.1. Объёмный «Космос» в стиле SteamVR: звёзды + полярное сияние + 360° горы + неоновая сетка
+    function buildSteamVRSpaceEnvironment() {
+      const env = new THREE.Group();
+
+      // Бесшовный 360° купол ночного неба с вертикальным полярным сиянием (розово-фиолетово-голубые переливы)
+      const W = 1024, H = 512;
+      const skyC = document.createElement('canvas');
+      skyC.width = W; skyC.height = H;
+      const sCtx = skyC.getContext('2d');
+      const img = sCtx.createImageData(W, H);
+      const d = img.data;
+
+      for (let y = 0; y < H; y++) {
+        const ny = y / (H - 1); // 0 = зенит, 0.5 = горизонт, 1 = надир
+        // Базовый глубокий ночной градиент
+        let baseR = 4, baseG = 6, baseB = 16;
+        if (ny < 0.5) {
+          const t = ny / 0.5;
+          baseR = 3 + t * t * 14;
+          baseG = 5 + t * t * 10;
+          baseB = 12 + t * 24;
+        } else {
+          const t = (ny - 0.5) / 0.5;
+          baseR = 17 * (1 - t) + 4 * t;
+          baseG = 15 * (1 - t) + 6 * t;
+          baseB = 36 * (1 - t) + 12 * t;
+        }
+
+        // Вертикальный профиль сияния: пик прямо над горным горизонтом, мягкие столбы вверх
+        let vertAurora = 0;
+        let horizonGlow = 0;
+        if (ny < 0.54) {
+          const h = Math.max(0, (0.53 - ny) / 0.44); // 0 у горизонта -> 1 высоко в небе
+          vertAurora = Math.exp(-Math.pow((h - 0.14) / 0.36, 2)) * Math.min(1, h / 0.05);
+          horizonGlow = Math.exp(-Math.pow((ny - 0.485) / 0.065, 2));
+        }
+
+        for (let x = 0; x < W; x++) {
+          const a = (x / W) * Math.PI * 2; // 0..2PI, бесшовное замыкание 360°
+          let r = baseR, g = baseG, b = baseB;
+
+          if (vertAurora > 0.002 || horizonGlow > 0.002) {
+            // Вертикальные световые шторы и мягкие лучи полярного сияния
+            const curtain = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(a * 3 + 0.6) * Math.cos(a * 5 - 0.4));
+            const ray1 = Math.pow(0.5 + 0.5 * Math.sin(a * 17 + Math.sin(a * 6) * 1.4), 2.1);
+            const ray2 = Math.pow(0.5 + 0.5 * Math.cos(a * 29 - Math.cos(a * 8) * 1.1), 2.4);
+            const ray3 = Math.pow(0.5 + 0.5 * Math.sin(a * 43 + 0.9), 2.8);
+            const rays = (0.30 + 0.70 * (0.52 * ray1 + 0.33 * ray2 + 0.15 * ray3)) * curtain;
+
+            // Перелив цветов по кругу: розово-малиновый <-> фиолетовый <-> голубой
+            const pinkMix = 0.5 + 0.5 * Math.sin(a * 2 + 1.1 + Math.sin(a * 4) * 0.35);
+            const cyanMix = 0.5 + 0.5 * Math.cos(a * 3 - 0.5);
+            const aurR = 85 + pinkMix * 160;
+            const aurG = 58 + cyanMix * 78 + pinkMix * 32;
+            const aurB = 185 + cyanMix * 68;
+
+            const intensity = vertAurora * rays * 0.62 + horizonGlow * (0.28 + 0.28 * curtain);
+            r += aurR * intensity;
+            g += aurG * intensity;
+            b += aurB * intensity;
+          }
+
+          const idx = (y * W + x) * 4;
+          d[idx]     = Math.min(255, r);
+          d[idx + 1] = Math.min(255, g);
+          d[idx + 2] = Math.min(255, b);
+          d[idx + 3] = 255;
+        }
+      }
+      sCtx.putImageData(img, 0, 0);
+
+      // Мелкие звёзды на верхнем полушарии купола (детерминированный псевдорандом)
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 420; i++) {
+        const sx = rand() * W;
+        const sy = rand() * (H * 0.45);
+        const sr = 0.55 + rand() * 1.15;
+        const alpha = 0.35 + rand() * 0.65;
+        const tint = rand();
+        sCtx.fillStyle = tint < 0.2
+          ? `rgba(186, 230, 253, ${alpha})`
+          : (tint < 0.35 ? `rgba(245, 208, 254, ${alpha})` : `rgba(255, 255, 255, ${alpha})`);
+        sCtx.beginPath();
+        sCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+
+      const skyTex = new THREE.CanvasTexture(skyC);
+      skyTex.colorSpace = THREE.SRGBColorSpace;
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(38, 36, 24),
+        new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false })
+      );
+      env.add(skyDome);
+
+      // Объёмные 3D-звёзды на дистанции 31–35 м (дают мягкий стереообъём ночному небу)
+      const starCount = 240;
+      const starPositions = new Float32Array(starCount * 3);
+      const starColors = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const theta = rand() * Math.PI * 2;
+        const phi = 0.12 + rand() * (Math.PI * 0.40); // только верхнее небо над горами
+        const rad = 31 + rand() * 4;
+        starPositions[i * 3]     = rad * Math.sin(phi) * Math.cos(theta);
+        starPositions[i * 3 + 1] = rad * Math.cos(phi);
+        starPositions[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+
+        const cPick = rand();
+        const br = 0.65 + rand() * 0.35;
+        starColors[i * 3]     = (cPick < 0.25 ? 0.72 : 1.0) * br;
+        starColors[i * 3 + 1] = (cPick < 0.40 ? 0.85 : 0.96) * br;
+        starColors[i * 3 + 2] = 1.0 * br;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+      const starPoints = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, fog: false })
+      );
+      env.add(starPoints);
+
+      // 360° двухслойный силуэт горных хребтов на горизонте (радиус 30 м)
+      const mtnC = document.createElement('canvas');
+      mtnC.width = 1024; mtnC.height = 192;
+      const mCtx = mtnC.getContext('2d');
+      mCtx.clearRect(0, 0, 1024, 192);
+
+      // Дальний фиолетово-синий хребет
+      mCtx.beginPath();
+      mCtx.moveTo(0, 192);
+      for (let x = 0; x <= 1024; x += 6) {
+        const t = (x / 1024) * Math.PI * 2;
+        const h = 50 + Math.sin(t * 3 + 0.5) * 19 + Math.sin(t * 7 + 1.8) * 15 + Math.cos(t * 15) * 8 + Math.sin(t * 31) * 4;
+        mCtx.lineTo(x, 192 - h);
+      }
+      mCtx.lineTo(1024, 192);
+      mCtx.closePath();
+      mCtx.fillStyle = 'rgba(28, 19, 48, 0.88)';
+      mCtx.fill();
+
+      // Ближний тёмный хребет
+      mCtx.beginPath();
+      mCtx.moveTo(0, 192);
+      for (let x = 0; x <= 1024; x += 5) {
+        const t = (x / 1024) * Math.PI * 2;
+        const h = 32 + Math.sin(t * 5 + 2.1) * 15 + Math.cos(t * 11 + 0.8) * 10 + Math.sin(t * 25) * 5;
+        mCtx.lineTo(x, 192 - h);
+      }
+      mCtx.lineTo(1024, 192);
+      mCtx.closePath();
+      mCtx.fillStyle = 'rgba(7, 9, 20, 0.98)';
+      mCtx.fill();
+
+      const mtnTex = new THREE.CanvasTexture(mtnC);
+      mtnTex.colorSpace = THREE.SRGBColorSpace;
+      mtnTex.wrapS = THREE.RepeatWrapping;
+      const mtnRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(30, 30, 5.2, 72, 1, true),
+        new THREE.MeshBasicMaterial({ map: mtnTex, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false })
+      );
+      mtnRing.position.y = 0.65;
+      env.add(mtnRing);
+
+      // Тёмный пол (плавно растворяется в тумане на горизонте)
+      const floorDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(33, 64),
+        new THREE.MeshBasicMaterial({ color: 0x050712, fog: true })
+      );
+      floorDisc.rotation.x = -Math.PI / 2;
+      floorDisc.position.y = -1.42;
+      env.add(floorDisc);
+
+      // Светящаяся концентрическая сетка пола как в SteamVR
+      const ringCyanMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, fog: true });
+      const ringVioletMat = new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.34, fog: true });
+      const segs = 80;
+      let ringIdx = 0;
+      for (let r = 1.6; r <= 29; r += 1.25) {
+        const pts = [];
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, -1.4, Math.sin(a) * r));
+        }
+        env.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringIdx % 2 === 0 ? ringCyanMat : ringVioletMat));
+        ringIdx++;
+      }
+
+      // 24 радиальных луча к горизонту
+      const spokePts = [];
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        spokePts.push(
+          new THREE.Vector3(Math.cos(a) * 1.6, -1.4, Math.sin(a) * 1.6),
+          new THREE.Vector3(Math.cos(a) * 29.0, -1.4, Math.sin(a) * 29.0)
+        );
+      }
+      env.add(new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(spokePts),
+        new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.26, fog: true })
+      ));
+
+      // Светлая центральная направляющая линия вперёд (как в SteamVR)
+      const centerAxis = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, -1.398, -1.6),
+          new THREE.Vector3(0, -1.398, -29.0)
+        ]),
+        new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.58, fog: true })
+      );
+      env.add(centerAxis);
+
+      env.traverse(o => o.layers.set(0));
+      return env;
+    }
+
+    const vrSpaceEnv = buildSteamVRSpaceEnvironment();
     vrSpaceEnv.visible = false;
     workspace.add(vrSpaceEnv);
 
@@ -385,21 +595,19 @@
     function buildSteamVRGreyEnvironment() {
       const env = new THREE.Group();
 
-      // Градиентный небесный купол с мягким атмосферным сиянием на горизонте (в оттенках серого)
       const skyC = document.createElement('canvas');
       skyC.width = 512; skyC.height = 256;
       const sCtx = skyC.getContext('2d');
       const vGrad = sCtx.createLinearGradient(0, 0, 0, 256);
-      vGrad.addColorStop(0.00, '#6e6e6e'); // зенит
+      vGrad.addColorStop(0.00, '#6e6e6e');
       vGrad.addColorStop(0.32, '#787878');
-      vGrad.addColorStop(0.46, '#808080'); // уровень глаз (чистый клинический серый #808080)
-      vGrad.addColorStop(0.54, '#808080'); // полоса горизонта
+      vGrad.addColorStop(0.46, '#808080');
+      vGrad.addColorStop(0.54, '#808080');
       vGrad.addColorStop(0.66, '#747474');
-      vGrad.addColorStop(1.00, '#666666'); // под полом
+      vGrad.addColorStop(1.00, '#666666');
       sCtx.fillStyle = vGrad;
       sCtx.fillRect(0, 0, 512, 256);
 
-      // Очень деликатные вертикальные лучи-переливы атмосферы (как в SteamVR, но мягкие серые)
       for (let i = 0; i < 36; i++) {
         const x = (i / 36) * 512;
         const w = 6 + (i % 5) * 4;
@@ -420,13 +628,11 @@
       );
       env.add(skyDome);
 
-      // 360° силуэт далёких гор на горизонте (радиус 30 м, мягкий дымчатый серый)
       const mtnC = document.createElement('canvas');
       mtnC.width = 1024; mtnC.height = 192;
       const mCtx = mtnC.getContext('2d');
       mCtx.clearRect(0, 0, 1024, 192);
 
-      // Дальний хребет (светлее)
       mCtx.beginPath();
       mCtx.moveTo(0, 192);
       for (let x = 0; x <= 1024; x += 8) {
@@ -439,7 +645,6 @@
       mCtx.fillStyle = 'rgba(112, 114, 118, 0.72)';
       mCtx.fill();
 
-      // Ближний хребет (чуть контрастнее)
       mCtx.beginPath();
       mCtx.moveTo(0, 192);
       for (let x = 0; x <= 1024; x += 6) {
@@ -462,7 +667,6 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
-      // Матовый пол под сеткой (уходит в #808080 туман)
       const floorDisc = new THREE.Mesh(
         new THREE.CircleGeometry(33, 64),
         new THREE.MeshBasicMaterial({ color: 0x737373, fog: true })
@@ -471,7 +675,6 @@
       floorDisc.position.y = -1.42;
       env.add(floorDisc);
 
-      // Концентрическая радиальная сетка пола как в SteamVR (мягкий светло-серый)
       const ringMat = new THREE.LineBasicMaterial({ color: 0x9b9b9b, transparent: true, opacity: 0.62, fog: true });
       const segs = 72;
       for (let r = 1.6; r <= 29; r += 1.25) {
@@ -483,7 +686,6 @@
         env.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
       }
 
-      // 24 радиальных луча, уходящих к горизонту
       const spokePts = [];
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
@@ -773,7 +975,7 @@
     }
 
     // =========================================================================
-    // 9. МОДУЛЬ 4: «3D-ПЕРЕХВАТ» — ЗВЁЗДНЫЙ ПОРТАЛ (НЕ ПЕРЕКРЫВАЕТ HUD)
+    // 9. МОДУЛЬ 4: «3D-ПЕРЕХВАТ» — ЗВЁЗДНЫЙ ПОРТАЛ
     // =========================================================================
     const interceptGroup = new THREE.Group();
     interceptGroup.position.set(0, -0.05, 0);
@@ -1061,7 +1263,7 @@
     const gaborZoomTextures = GABOR_ANGLES.map(a => createPureGaborTexture(a, 6.5));
 
     // =========================================================================
-    // 11.1. МОДУЛЬ 6: 3D-КОНСОЛЬ «НЕЙРО-ДЕКОДЕР» ГАБОРА (КЛИНИЧЕСКИЙ #808080 ВНУТРИ)
+    // 11.1. МОДУЛЬ 6: 3D-КОНСОЛЬ «НЕЙРО-ДЕКОДЕР» ГАБОРА
     // =========================================================================
     const gaborGroup = new THREE.Group();
     gaborGroup.position.set(0, -0.04, 0);
@@ -1071,7 +1273,6 @@
     const gaborConsoleTrim = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.5, fog: false });
     const gaborLedMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, fog: false });
 
-    // Внутренний экран строго нейтрального клинического серого #808080 (Layer 0)
     const gaborBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(1.74, 0.94),
       new THREE.MeshBasicMaterial({ color: GREY_HEX, fog: false })
@@ -1079,7 +1280,6 @@
     gaborBoard.position.set(0, 0.06, -2.022);
     gaborGroup.add(gaborBoard);
 
-    // Объёмный sci-fi корпус консоли вокруг серого экрана
     const gTopBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.06, 0.09), gaborConsoleMetal);
     gTopBar.position.set(0, 0.55, -2.00);
     const gBotBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.06, 0.09), gaborConsoleMetal);
@@ -1089,14 +1289,12 @@
     const gRightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.04, 0.10), gaborConsoleMetal);
     gRightPillar.position.set(0.90, 0.06, -2.00);
 
-    // Неоновые акценты по бокам и угловые скобы
     const gLedTop = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.012, 0.015), gaborLedMat);
     gLedTop.position.set(0, 0.525, -1.955);
     const gLedBot = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.012, 0.015), gaborLedMat);
     gLedBot.position.set(0, -0.405, -1.955);
     gaborGroup.add(gTopBar, gBotBar, gLeftPillar, gRightPillar, gLedTop, gLedBot);
 
-    // 3 энергоячейки прогресса серии на левой и правой стойках консоли
     const gaborStreakMats = [];
     for (let i = 0; i < 3; i++) {
       const mat = new THREE.MeshBasicMaterial({ color: 0x334155, fog: false });
@@ -1115,7 +1313,6 @@
       }
     }
 
-    // Вращающееся кольцо-сканер вокруг верхнего образца (Layer 0)
     const gaborScannerGroup = new THREE.Group();
     gaborScannerGroup.position.set(0, 0.29, -2.005);
     const scanOuter = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.014, 12, 48), gaborConsoleTrim);
@@ -1131,7 +1328,6 @@
     gaborScannerGroup.add(scanOuter, scanGlow, scanSpinner);
     gaborGroup.add(gaborScannerGroup);
 
-    // Декоративные тонкие энергодорожки от верхнего сканера к 4 нижним линзам
     const gaborChoiceXs = [-0.58, -0.195, 0.195, 0.58];
     const tracePts = [];
     gaborChoiceXs.forEach(cx => {
@@ -1151,7 +1347,6 @@
       gaborConsoleFlashTimer = 0.28;
     }
 
-    // Верхний образец Габора
     const gaborRefHolder = new THREE.Group();
     gaborRefHolder.position.set(0, 0.29, -2.0);
     const gaborRefMat = new THREE.MeshBasicMaterial({ map: gaborTextures[0], transparent: true, alphaTest: 0.02, fog: false });
@@ -1159,7 +1354,6 @@
     gaborRefHolder.add(gaborRefMesh);
     gaborGroup.add(gaborRefHolder);
 
-    // 4 нижние линзы-гнёзда (логический хитбокс + 3D-безель + отдельный визуал со сдвигом призмы)
     const gaborChoices = [];
     for (let i = 0; i < 4; i++) {
       const holder = new THREE.Group();
@@ -1171,7 +1365,6 @@
       );
       hitbox.layers.set(0);
 
-      // 3D-безель линзы (Layer 0 — замок слияния)
       const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.156, 0.012, 12, 40), gaborConsoleTrim);
       bezel.position.z = -0.005;
       bezel.layers.set(0);
@@ -1232,7 +1425,6 @@
     const gzTealMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.8, fog: false });
     const gzCoreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, fog: false });
 
-    // Передние титановые врата у ближней границы (z = -0.78 м)
     const gzFrontGate = new THREE.Group();
     gzFrontGate.position.set(0, 0, -0.78);
     gzFrontGate.add(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.028, 14, 48), gzMetalMat));
@@ -1246,7 +1438,6 @@
     }
     gaborZoomGroup.add(gzFrontGate);
 
-    // 7 объёмных секций квантового туннеля вглубь (от -1.4 м до -6.5 м)
     const gzTunnelRings = [];
     for (let i = 0; i < 7; i++) {
       const z = -1.4 - i * 0.85;
@@ -1262,7 +1453,6 @@
       });
       sec.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.009, 8, 40), ringMat));
 
-      // 4 декоративных титановых сегмента + энергоузлы
       for (let j = 0; j < 4; j++) {
         const a = (j / 4) * Math.PI * 2 + i * 0.4;
         const block = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.045), gzMetalMat);
@@ -1276,7 +1466,6 @@
       gzTunnelRings.push({ mesh: sec, dir: i % 2 === 0 ? 1 : -1 });
     }
 
-    // 4 продольных рельса глубины
     const gzRailPts = [];
     for (let j = 0; j < 4; j++) {
       const a = (j / 4) * Math.PI * 2 + Math.PI / 4;
@@ -1290,12 +1479,10 @@
       new THREE.LineBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.30, fog: false })
     ));
 
-    // Дальнее кольцо-ядро на z = -6.85 м (вспыхивает при развороте решётки)
     const gzFarCore = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.022, 12, 48), gzCoreMat);
     gzFarCore.position.set(0, 0, -6.85);
     gaborZoomGroup.add(gzFarCore);
 
-    // Плавные частицы глубины вдоль стенок туннеля
     const gzMotes = [];
     const gzMoteGeo = new THREE.SphereGeometry(0.012, 8, 8);
     const gzMoteMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.65, fog: false });
@@ -1312,7 +1499,6 @@
 
     let gzFarFlashTimer = 0;
 
-    // Движущийся носитель Габора (с круглой серой #808080 подложкой и нониус-дугами)
     const gaborZoomHolder = new THREE.Group();
     gaborZoomHolder.position.set(0, 0, -2.5);
     gaborZoomGroup.add(gaborZoomHolder);
@@ -1325,7 +1511,6 @@
     const gaborZoomMatR = new THREE.MeshBasicMaterial({ map: gaborZoomTextures[0], transparent: true, alphaTest: 0.02, opacity: 1.0, fog: false });
     const gaborZoomGeo = new THREE.PlaneGeometry(0.50, 0.50);
 
-    // Чистая серая #808080 круглая подложка под каждым глазом (честный Габор даже в Космосе/AR)
     const gzBackGeo = new THREE.CircleGeometry(0.252, 48);
     const gzBackMat = new THREE.MeshBasicMaterial({ color: GREY_HEX, fog: false });
     const gzBackL = new THREE.Mesh(gzBackGeo, gzBackMat); gzBackL.position.z = -0.003;
@@ -1471,7 +1656,6 @@
     );
     pinballGroup.add(pbInputPlane);
 
-    // 3 широко расставленных бампера в ВЕРХНЕЙ части стола (шар не застревает и не мешает у ракетки!)
     const pbBumpers = [];
     const bumperSpecs = [
       { x: -0.34, y: 0.12, color: 0xec4899 },
@@ -1575,12 +1759,10 @@
       pbTrail[0].y = pinballState.y;
 
       const simDt = dt * state.pinballSpeed;
-      // Мягкая гравитация вниз: шар всегда стремится вернуться к ракетке
       pinballState.vy -= 0.18 * simDt;
       pinballState.x += pinballState.vx * simDt;
       pinballState.y += pinballState.vy * simDt;
 
-      // Ограничение диапазона скорости
       const curSpd = Math.hypot(pinballState.vx, pinballState.vy);
       if (curSpd > 1.08) {
         pinballState.vx *= 1.08 / curSpd;
@@ -1608,7 +1790,6 @@
         sfx.wall();
       }
 
-      // Бамперы + защита от застревания
       pbBumpers.forEach(b => {
         if (b.flash > 0) {
           b.flash = Math.max(0, b.flash - dt);
@@ -1632,7 +1813,6 @@
           pinballState.vy = ny * speed;
           pinballState.bouncesSincePaddle++;
 
-          // Антизалипание: если слишком много отскоков наверху — мягко направляем шар вниз
           if (pinballState.bouncesSincePaddle >= 5) {
             pinballState.vy = -Math.max(0.55, Math.abs(pinballState.vy));
             pinballState.vx *= 0.7;
@@ -1647,7 +1827,6 @@
         }
       });
 
-      // Защита от бесконечного горизонтального отскока
       if (pinballState.bouncesSincePaddle >= 6 && Math.abs(pinballState.vy) < 0.28) {
         pinballState.vy = -0.58;
       }
@@ -1752,7 +1931,7 @@
     }
 
     // =========================================================================
-    // 14. ИЗОГНУТОЕ ЧЁТКОЕ HD-МЕНЮ (В СЛАДКОЙ ТОЧКЕ ЛИНЗ) И ИЗОГНУТЫЙ HUD
+    // 14. ИЗОГНУТОЕ ЧЁТКОЕ HD-МЕНЮ И ИЗОГНУТЫЙ HUD
     // =========================================================================
     function createCurvedPlaneGeometry(width, height, radius = 2.4, widthSegments = 28) {
       const geo = new THREE.PlaneGeometry(width, height, widthSegments, 1);
@@ -1772,7 +1951,7 @@
 
     const MENU_W = 1024;
     const MENU_H = 840;
-    const DPR = 2; // 2048x1680 + 1.25x WebXR framebuffer supersampling
+    const DPR = 2;
     const menuCanvas = document.createElement('canvas');
     menuCanvas.width = MENU_W * DPR;
     menuCanvas.height = MENU_H * DPR;
@@ -1785,7 +1964,6 @@
     menuTexture.minFilter = THREE.LinearMipmapLinearFilter;
     menuTexture.magFilter = THREE.LinearFilter;
 
-    // Мягко изогнутая панель прямо в комфортной зоне линз Quest 3 (без сильного наклона!)
     const menuMesh = new THREE.Mesh(
       createCurvedPlaneGeometry(1.22, 1.00, 2.4, 28),
       new THREE.MeshBasicMaterial({ map: menuTexture, transparent: true, alphaTest: 0.1, depthWrite: true, fog: false })
@@ -1798,25 +1976,22 @@
     let hoveredBtnId = null;
 
     const menuButtons = [
-      // Ряд 1 (5 модулей)
       { id: 'mode_calibration', label: 'Калибровка',  x: 24,  y: 78,  w: 187, h: 50 },
       { id: 'mode_figure8',     label: 'Восьмёрка',   x: 221, y: 78,  w: 187, h: 50 },
       { id: 'mode_shooter',     label: 'Тир MFBF',    x: 418, y: 78,  w: 187, h: 50 },
       { id: 'mode_wave',        label: 'Волна',       x: 615, y: 78,  w: 187, h: 50 },
       { id: 'mode_intercept',   label: '3D-перехват', x: 812, y: 78,  w: 188, h: 50 },
-      // Ряд 2 (5 модулей)
+
       { id: 'mode_radar',       label: 'Радар',       x: 24,  y: 136, w: 187, h: 50 },
       { id: 'mode_gabor',       label: 'Габор',       x: 221, y: 136, w: 187, h: 50 },
       { id: 'mode_gabor_zoom',  label: 'Габор-Зум',   x: 418, y: 136, w: 187, h: 50 },
       { id: 'mode_pinball',     label: 'Пинбол',      x: 615, y: 136, w: 187, h: 50 },
       { id: 'mode_relax',       label: 'Релаксация',  x: 812, y: 136, w: 188, h: 50 },
 
-      // Выбор глаза
       { id: 'eye_right', label: 'Слабый: Правый', x: 24,  y: 198, w: 318, h: 48 },
       { id: 'eye_left',  label: 'Слабый: Левый',  x: 353, y: 198, w: 318, h: 48 },
       { id: 'eye_both',  label: 'Оба (50/50)',    x: 682, y: 198, w: 318, h: 48 },
 
-      // Контраст + Фон VR + Призма
       { id: 'contrast_minus', label: 'Контр. −5%', x: 24,  y: 258, w: 147, h: 48 },
       { id: 'contrast_plus',  label: 'Контр. +5%', x: 179, y: 258, w: 147, h: 48 },
       { id: 'vr_theme',       label: 'VR: Серый',  x: 334, y: 258, w: 212, h: 48 },
@@ -1825,7 +2000,6 @@
       { id: 'prism_up',       label: '▲ Y', x: 782, y: 258, w: 105, h: 48 },
       { id: 'prism_down',     label: '▼ Y', x: 895, y: 258, w: 105, h: 48 },
 
-      // Старт / Оружие / Пинбол / Сброс
       { id: 'toggle_run',    label: 'СТАРТ / ПАУЗА (A)', x: 24,  y: 318, w: 236, h: 52 },
       { id: 'cycle_gun',     label: 'Оружие: Бластер',   x: 271, y: 318, w: 236, h: 52 },
       { id: 'pinball_speed', label: 'Пинбол: 1.0x',      x: 518, y: 318, w: 236, h: 52 },
@@ -1859,7 +2033,6 @@
     function drawMenu() {
       mCtx.clearRect(0, 0, MENU_W, MENU_H);
 
-      // Плотный контрастный фон (без размывающей полупрозрачности)
       const bgGrad = mCtx.createLinearGradient(0, 0, 0, MENU_H);
       bgGrad.addColorStop(0, 'rgba(10, 14, 24, 0.99)');
       bgGrad.addColorStop(1, 'rgba(15, 23, 42, 0.99)');
@@ -1868,7 +2041,7 @@
       const accentGrad = mCtx.createLinearGradient(24, 0, 1000, 0);
       accentGrad.addColorStop(0, '#38bdf8');
       accentGrad.addColorStop(0.5, '#10b981');
-      accentGrad.addColorStop(1, '#818cf8');
+      accentGrad.addColorStop(1, '#ec4899');
       drawRoundedRect(mCtx, 24, 18, 976, 4, 2, accentGrad, null);
 
       mCtx.fillStyle = '#ffffff';
@@ -1882,7 +2055,7 @@
       mCtx.font = '800 20px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v13', 369, 48);
+      mCtx.fillText('v14', 369, 48);
 
       mCtx.fillStyle = '#cbd5e1';
       mCtx.font = '600 20px sans-serif';
@@ -1907,7 +2080,10 @@
 
         if (btn.id === 'cycle_gun') { fill = '#312e81'; stroke = '#818cf8'; }
         if (btn.id === 'pinball_speed') { fill = '#4c1d95'; stroke = '#c084fc'; }
-        if (btn.id === 'vr_theme') { fill = state.vrTheme === 'grey' ? '#475569' : '#0f172a'; stroke = '#cbd5e1'; }
+        if (btn.id === 'vr_theme') {
+          fill = state.vrTheme === 'grey' ? '#475569' : '#581c87';
+          stroke = state.vrTheme === 'grey' ? '#cbd5e1' : '#f472b6';
+        }
 
         if (active) {
           fill = btn.id.startsWith('mode_') ? '#0284c7' : '#059669';
@@ -1961,7 +2137,6 @@
       menuTexture.needsUpdate = true;
     }
 
-    // Изогнутый HUD (поднят и выдвинут чуть вперёд, чтобы портал и пинбол его никогда не перекрывали)
     const hudCanvas = document.createElement('canvas');
     hudCanvas.width = 1024 * DPR;
     hudCanvas.height = 140 * DPR;
@@ -2594,7 +2769,7 @@
       } else {
         scene.background = new THREE.Color(SPACE_HEX);
         renderer.setClearColor(SPACE_HEX, 1);
-        scene.fog = new THREE.Fog(SPACE_HEX, 14, 34);
+        scene.fog = new THREE.Fog(SPACE_HEX, 12, 33);
         vrGreyEnv.visible = false;
         vrSpaceEnv.visible = true;
       }
@@ -3015,7 +3190,7 @@
 
     const statusEl = document.getElementById('status');
 
-    async function startXR(mode) {
+    async function startXR(mode, forcedTheme = null) {
       initAudio();
       if (!navigator.xr) {
         statusEl.textContent = 'WebXR не поддерживается этим браузером. Откройте страницу в Meta Quest Browser по HTTPS.';
@@ -3028,9 +3203,12 @@
       }
       try {
         isCurrentSessionAR = (mode === 'immersive-ar');
+        if (!isCurrentSessionAR && forcedTheme) {
+          state.vrTheme = forcedTheme;
+          saveState();
+        }
         ensureRenderer(isCurrentSessionAR);
 
-        // Суперсэмплинг 1.25x для кристально чёткого текста на Quest 3 (вызывается до setSession)
         try { renderer.xr.setFramebufferScaleFactor(1.25); } catch (e) {}
 
         const session = await navigator.xr.requestSession(mode, {
@@ -3062,8 +3240,9 @@
       }
     }
 
+    document.getElementById('btn-vr-grey').addEventListener('click', () => startXR('immersive-vr', 'grey'));
+    document.getElementById('btn-vr-space').addEventListener('click', () => startXR('immersive-vr', 'space'));
     document.getElementById('btn-ar').addEventListener('click', () => startXR('immersive-ar'));
-    document.getElementById('btn-vr').addEventListener('click', () => startXR('immersive-vr'));
   </script>
 </body>
 </html>
