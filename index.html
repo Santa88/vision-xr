@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v14.3 (WebXR)</title>
+  <title>Quest 3 Vision Trainer v14.4 (WebXR)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -68,8 +68,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v14.3</h1>
-  <p class="lead">Объёмные окружения SteamVR без артефактов FFR с корректным sRGB-полом и мягким серым горизонтом, чёткие звёзды, 3 кнопки запуска, изогнутое HD-меню и 10 дихоптических модулей.</p>
+  <h1>Vision Trainer XR v14.4</h1>
+  <p class="lead">Объёмные окружения SteamVR без артефактов FFR с корректным sRGB-полом, линейно-фотометрическим Габором, угловой призмой Δ по глубине, автопаузой при открытом меню и 10 дихоптическими модулями.</p>
 
   <div class="btn-row">
     <button id="btn-vr-grey">Запустить в VR (Серый)</button>
@@ -82,12 +82,12 @@
   <div class="card">
     <h3>Управление контроллерами Quest 3</h3>
     <ul>
-      <li><b>Левый стик</b> — сдвиг призмы (X / Y, в см и диоптриях Δ), <b>L3</b> — сброс</li>
+      <li><b>Левый стик</b> — сдвиг призмы (X / Y, в см и диоптриях Δ с автосохранением), <b>L3</b> — сброс</li>
       <li><b>Правый стик (вверх/вниз)</b> — контраст сильного глаза (10%–100%)</li>
       <li><b>Правый стик (влево/вправо в Пинболе)</b> — скорость шара (0.6x–1.8x)</li>
       <li><b>Правый курок (Trigger)</b> — выстрел / перехват / смена угла в Габор-Зуме / клик по меню</li>
       <li><b>Боковой хват (Grip, любой)</b> — центровка сцены под текущее положение головы</li>
-      <li><b>B</b> — показать/скрыть 3D-меню &nbsp;|&nbsp; <b>A</b> — старт/пауза &nbsp;|&nbsp; <b>X</b> — выбор глаза</li>
+      <li><b>B</b> — показать/скрыть 3D-меню (автопауза) &nbsp;|&nbsp; <b>A</b> — старт/пауза &nbsp;|&nbsp; <b>X</b> — выбор глаза</li>
     </ul>
   </div>
 
@@ -100,7 +100,7 @@
     const MODE_GUIDES = {
       calibration: {
         title: 'КАЛИБРОВКА — замок слияния (Fusion Lock) и призма Δ (1–2 мин)',
-        text: 'Удерживай взгляд на контрастной рамке (оба глаза). Левым стиком сведи голубую (левый) и красную (правый) линии в ровный крест — сдвиг виден в см и диоптриях Δ. Правым стиком снижай контраст сильного глаза до стабильного видения обеих линий.'
+        text: 'Удерживай взгляд на контрастной рамке (оба глаза). Левым стиком сведи голубую (левый) и красную (правый) линии в ровный крест — угол призмы Δ автоматически масштабируется под дистанцию во всех режимах. Правым стиком снижай контраст сильного глаза до стабильного видения обеих линий.'
       },
       figure8: {
         title: 'ВОСЬМЁРКА — плавное слежение + контроль супрессии (2 мин)',
@@ -124,11 +124,11 @@
       },
       gabor: {
         title: 'ГАБОР — 3D-консоль «Нейро-Декодер» (3–4 мин)',
-        text: 'В верхнем сканере — эталон чистой синусоиды Габора на сером поле #808080. Ниже — 4 линзы. Выстрели в совпадающий угол, чтобы зарядить ячейки серии. В 50/50 эталон и варианты видны разным глазам.'
+        text: 'В верхнем сканере — эталон линейно-фотометрической решётки Габора (нулевое DC-смещение на #808080). Ниже — 4 линзы. Выстрели в совпадающий угол, чтобы зарядить ячейки серии. В 50/50 эталон и варианты видны разным глазам.'
       },
       gabor_zoom: {
         title: 'ГАБОР-ЗУМ — квантовый портал глубины (2–4 мин)',
-        text: 'Чистая решётка Габора плавно ходит по 3D-порталу от 0.85 м до 6.5 м. Сверху голубая дуга (левый глаз), снизу красная (правый) — следи, чтобы обе дуги оставались видимы на любой дистанции. Trigger меняет угол вручную.'
+        text: 'Чистая решётка Габора плавно ходит по 3D-порталу от 0.85 м до 6.5 м с угловой компенсацией призмы. Сверху голубая дуга (левый глаз), снизу красная (правый) — следи, чтобы обе дуги оставались видимы на любой дистанции. Trigger меняет угол вручную.'
       },
       pinball: {
         title: 'ПИНБОЛ — неоновый стол с антизалипанием (3–5 мин)',
@@ -136,7 +136,7 @@
       },
       relax: {
         title: 'РЕЛАКСАЦИЯ (ДАЛЬ) — дивергенция и дыхание (2–3 мин)',
-        text: 'Сфера уплывает на 7 м с мягким разведением осей глаз. Две метки (сверху левый, снизу правый) позволяют контролировать слияние вдали. Цикл: вдох 4с → выдох 6с → моргание 6с → возврат.'
+        text: 'Сфера уплывает на 7 м с мягким разведением осей глаз и сохранением вашей призмы. Две метки (сверху левый, снизу правый) позволяют контролировать слияние вдали. Цикл: вдох 4с → выдох 6с → моргание 6с → возврат.'
       }
     };
 
@@ -205,28 +205,40 @@
     let activeSession = null;
     let isStartingXR = false;
 
-    function getPrismOffsetForEye(eyeLayer) {
+    // Угловое масштабирование призмы по дистанции: state.prismX/Y откалиброваны на 2.0 м
+    function getPrismOffsetForEye(eyeLayer, distMeters = 2.0) {
       if ((state.eyeMode === 'right' && eyeLayer === 2) ||
           (state.eyeMode === 'left' && eyeLayer === 1)) {
-        return { x: state.prismX, y: state.prismY };
+        const scale = distMeters / 2.0;
+        return { x: state.prismX * scale, y: state.prismY * scale };
       }
       return { x: 0, y: 0 };
     }
 
     const _greyColor = new THREE.Color(GREY_HEX);
     const _tmpColor = new THREE.Color();
-    function applyStrongEyeVisual(mat, baseHex, isReticle = false) {
+    function applyStrongEyeVisual(mat, baseHex, isReticle = false, baseEmissiveHex = null, minEff = 0.0) {
       const c = state.eyeMode === 'both' ? 1.0 : (state.contrast / 100);
+      const eff = isReticle ? (0.12 + c * 0.88) : Math.max(minEff, c);
       if (!isCurrentSessionAR && state.vrTheme === 'grey') {
-        const eff = isReticle ? (0.12 + c * 0.88) : c;
         _tmpColor.setHex(baseHex).lerp(_greyColor, 1 - eff);
         mat.color.copy(_tmpColor);
         if (mat.emissive) mat.emissive.setHex(0x000000);
         mat.opacity = 1.0;
+        mat.transparent = false;
       } else {
         mat.color.setHex(baseHex);
-        mat.opacity = isReticle ? (0.12 + c * 0.88) : c;
+        if (mat.emissive && baseEmissiveHex !== null) mat.emissive.setHex(baseEmissiveHex);
+        mat.opacity = eff;
+        mat.transparent = (eff < 0.999);
       }
+    }
+
+    function applyFullEyeVisual(mat, baseHex, baseEmissiveHex = null, opacity = 1.0) {
+      mat.color.setHex(baseHex);
+      if (mat.emissive && baseEmissiveHex !== null) mat.emissive.setHex(baseEmissiveHex);
+      mat.opacity = opacity;
+      mat.transparent = (opacity < 0.999);
     }
 
     // =========================================================================
@@ -373,10 +385,8 @@
 
     const centerHeadDir = new THREE.Vector3(0, 0, -1);
 
-    // Сглаженный аналитический шейдерный пол с корректным выводом в sRGB (#include <colorspace_fragment>)
     function createAntiAliasedRadialFloor(cfg) {
       const mat = new THREE.ShaderMaterial({
-        extensions: { derivatives: true },
         uniforms: {
           uFloorColor:   { value: new THREE.Color(cfg.floorColor) },
           uFogColor:     { value: new THREE.Color(cfg.fogColor) },
@@ -746,7 +756,6 @@
       mtnRing.position.y = 0.65;
       env.add(mtnRing);
 
-      // Мягкий нейтрально-серый пол, плавно уходящий в #808080 горизонт
       env.add(createAntiAliasedRadialFloor({
         floorColor: 0x7b7b7b,
         fogColor: GREY_HEX,
@@ -941,7 +950,8 @@
     const shooterState = { active: false, targetEye: 2, vel: new THREE.Vector3(), life: 0, maxLife: 4.2, colorHex: 0xf59e0b, missFlash: 0 };
 
     function updateShooterVisualPrism() {
-      const off = getPrismOffsetForEye(shooterState.targetEye);
+      const dist = Math.max(0.5, Math.abs(targetHolder.position.z) || 2.0);
+      const off = getPrismOffsetForEye(shooterState.targetEye, dist);
       shooterVisual.position.set(off.x, off.y, 0);
     }
 
@@ -956,6 +966,7 @@
       const pal = TARGET_PALETTE[idx];
       targetMat.color.setHex(pal.color);
       targetMat.emissive.setHex(pal.emissive);
+      ringMat.color.setHex(0x090d16);
       shooterState.colorHex = pal.color;
 
       shooterVisual.traverse(o => o.layers.set(shooterState.targetEye));
@@ -986,6 +997,7 @@
     const waveRingGeo = new THREE.TorusGeometry(0.105, 0.012, 10, 24);
     const waveHitGeo = new THREE.SphereGeometry(0.102, 12, 12);
     let waveTargetEye = 2;
+    let waveInitialized = false;
 
     for (let i = 0; i < 3; i++) {
       const holder = new THREE.Group();
@@ -1006,8 +1018,9 @@
     function syncWaveLayersAndPrism() {
       if (state.eyeMode === 'right') waveTargetEye = 2;
       else if (state.eyeMode === 'left') waveTargetEye = 1;
-      const off = getPrismOffsetForEye(waveTargetEye);
       waveTargets.forEach(slot => {
+        const dist = Math.max(0.5, Math.abs(slot.holder.position.z) || 2.0);
+        const off = getPrismOffsetForEye(waveTargetEye, dist);
         slot.visual.traverse(o => o.layers.set(waveTargetEye));
         slot.visual.position.set(off.x, off.y, 0);
       });
@@ -1025,6 +1038,9 @@
       const z = -1.75 - Math.random() * 0.65;
       slot.holder.position.set(baseX, y, z);
 
+      const off = getPrismOffsetForEye(waveTargetEye, Math.abs(z));
+      slot.visual.position.set(off.x, off.y, 0);
+
       slot.vel.set((Math.random() - 0.5) * 0.20, (Math.random() - 0.5) * 0.16, 0);
       slot.life = 0;
       slot.holder.visible = true;
@@ -1033,6 +1049,7 @@
     function spawnAllWaveTargets() {
       if (state.eyeMode === 'both') waveTargetEye = Math.random() < 0.5 ? 1 : 2;
       waveTargets.forEach((slot, idx) => respawnWaveSlot(slot, idx));
+      waveInitialized = true;
       syncWaveLayersAndPrism();
     }
 
@@ -1158,6 +1175,14 @@
 
     const interceptState = { active: false, speed: 0.9, ringScale: 1.0 };
 
+    function updateInterceptPrism() {
+      const dist = Math.max(0.5, Math.abs(interceptTarget.position.z));
+      const offL = getPrismOffsetForEye(1, dist);
+      const offR = getPrismOffsetForEye(2, dist);
+      interceptRingL.position.set(offL.x, offL.y, 0);
+      interceptRingR.position.set(offR.x, offR.y, 0);
+    }
+
     function spawnInterceptRing() {
       const ang = Math.random() * Math.PI * 2;
       const rad = Math.random() * 0.22;
@@ -1168,6 +1193,7 @@
       interceptRingL.scale.setScalar(s);
       interceptRingR.scale.setScalar(s);
       interceptHitbox.scale.setScalar(Math.max(0.85, s));
+      updateInterceptPrism();
 
       interceptState.active = true;
       interceptTarget.visible = true;
@@ -1232,7 +1258,7 @@
     const radarState = { active: false, waitingReturn: false, waitTimer: 0, life: 0, maxLife: 3.5, targetEye: 2 };
 
     function updateRadarVisualPrism() {
-      const off = getPrismOffsetForEye(radarState.targetEye);
+      const off = getPrismOffsetForEye(radarState.targetEye, 2.0);
       radarVisual.position.set(off.x, off.y, 0);
     }
 
@@ -1277,7 +1303,7 @@
     }
 
     // =========================================================================
-    // 11. ЧИСТАЯ СИНУСОИДАЛЬНАЯ РЕШЁТКА ГАБОРА (512x512)
+    // 11. ЧИСТАЯ ЛИНЕЙНО-ФОТОМЕТРИЧЕСКАЯ РЕШЁТКА ГАБОРА (512x512, ZERO-DC)
     // =========================================================================
     function createPureGaborTexture(angleDeg, freq = 6.0) {
       const size = 512;
@@ -1290,6 +1316,9 @@
       const cosA = Math.cos(rad);
       const sinA = Math.sin(rad);
       const sigma = 0.34;
+      // Линейная яркость эталонного фона #808080 (sRGB -> linear) для нулевого DC-смещения
+      const bgSrgb = 128 / 255;
+      const bgLin = Math.pow(bgSrgb, 2.2);
 
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -1305,7 +1334,8 @@
             const gauss = Math.exp(-r2 / (2 * sigma * sigma));
             const rotX = nx * cosA + ny * sinA;
             const wave = Math.cos(2 * Math.PI * freq * rotX);
-            const val = Math.max(0, Math.min(255, Math.round(128 + 127 * wave * gauss)));
+            const lumLin = Math.max(0, Math.min(1, bgLin * (1 + wave * gauss)));
+            const val = Math.max(0, Math.min(255, Math.round(Math.pow(lumLin, 1 / 2.2) * 255)));
             d[idx] = val; d[idx + 1] = val; d[idx + 2] = val;
             d[idx + 3] = Math.round(edgeAlpha * 255);
           }
@@ -1447,9 +1477,9 @@
     const gaborState = { targetAngleIdx: 0, targetEye: 2, refEye: 0 };
 
     function updateGaborVisualPrism() {
-      const off = getPrismOffsetForEye(gaborState.targetEye);
+      const off = getPrismOffsetForEye(gaborState.targetEye, 2.0);
       gaborChoices.forEach(item => item.visual.position.set(off.x, off.y, 0));
-      const refOff = getPrismOffsetForEye(gaborState.refEye);
+      const refOff = getPrismOffsetForEye(gaborState.refEye, 2.0);
       gaborRefMesh.position.set(refOff.x, refOff.y, 0);
     }
 
@@ -1593,6 +1623,14 @@
 
     const gaborZoomState = { time: 0, angleIdx: 0, prevCos: 1, currentDist: 2.5, dirLabel: 'Уходит вдаль →' };
 
+    function updateGaborZoomPrism() {
+      const dist = Math.max(0.5, Math.abs(gaborZoomHolder.position.z));
+      const offL = getPrismOffsetForEye(1, dist);
+      const offR = getPrismOffsetForEye(2, dist);
+      gaborZoomVisualL.position.set(offL.x, offL.y, 0);
+      gaborZoomVisualR.position.set(offR.x, offR.y, 0);
+    }
+
     function setGaborZoomAngle(idx) {
       gaborZoomState.angleIdx = idx % 4;
       const tex = gaborZoomTextures[gaborZoomState.angleIdx];
@@ -1613,7 +1651,7 @@
         if (gzFarFlashTimer <= 0) gzCoreMat.color.setHex(0x38bdf8);
       }
 
-      if (!state.running || showBlinkBreak) return;
+      if (!state.running || showBlinkBreak || state.menuVisible) return;
 
       gaborZoomState.time += dt;
       const omega = (Math.PI * 2) / 12.0;
@@ -1625,6 +1663,7 @@
       gaborZoomHolder.position.set(0, 0, z);
       gaborZoomState.currentDist = Math.abs(z);
       gaborZoomState.dirLabel = (z < prevZ) ? 'Уходит вдаль →' : '← Приближается';
+      updateGaborZoomPrism();
 
       if (gaborZoomState.prevCos >= -0.995 && cosVal < -0.995) {
         setGaborZoomAngle(gaborZoomState.angleIdx + 1);
@@ -1772,9 +1811,12 @@
     const pinballState = { x: 0, y: -0.18, vx: 0.50, vy: 0.62, paddleX: 0, ballEye: 2, bouncesSincePaddle: 0 };
 
     function updatePinballLayers() {
-      const strongOpacity = state.eyeMode === 'both' ? 0.95 : (0.12 + (state.contrast / 100) * 0.88);
-      pbPaddleMat.opacity = strongOpacity;
-      pbPaddleCapMat.opacity = strongOpacity;
+      const c = state.eyeMode === 'both' ? 1.0 : (state.contrast / 100);
+      const eff = 0.12 + c * 0.88;
+      // В Пинболе фон стола тёмный (#0f172a), поэтому прозрачность корректно снижает контраст и в серой теме
+      pbPaddleMat.opacity = eff;
+      pbPaddleMat.emissiveIntensity = 0.7 * eff;
+      pbPaddleCapMat.opacity = eff;
 
       let paddleLayer = 1;
       if (state.eyeMode === 'right') { pinballState.ballEye = 2; paddleLayer = 1; }
@@ -1885,7 +1927,10 @@
           b.flash = 0.16;
           sfx.bump();
           pulseHaptics('right', 0.38, 25);
-          spawnExplosion(new THREE.Vector3(b.x, b.y - 0.04, -1.96), b.baseColor, 8);
+          spawnExplosion(
+            new THREE.Vector3(pinballGroup.position.x + b.x, pinballGroup.position.y + b.y, pinballGroup.position.z + 0.04),
+            b.baseColor, 8
+          );
         }
       });
 
@@ -1916,7 +1961,7 @@
         resetPinballBall();
       }
 
-      const off = getPrismOffsetForEye(pinballState.ballEye);
+      const off = getPrismOffsetForEye(pinballState.ballEye, Math.abs(pinballGroup.position.z));
       pbBall.position.set(pinballState.x + off.x, pinballState.y + off.y, 0.02);
       pbTrail.forEach(t => t.mesh.position.set(t.x + off.x, t.y + off.y, 0.018));
     }
@@ -1986,9 +2031,12 @@
         relaxPhaseText = `Возврат (${Math.ceil(20 - relaxTime)}с) — готовимся к новому циклу`;
       }
 
+      const dist = Math.abs(z);
+      const offL = getPrismOffsetForEye(1, dist);
+      const offR = getPrismOffsetForEye(2, dist);
       relaxHolder.position.set(0, 0, z);
-      relaxVisualL.position.set(-divergence, 0, 0);
-      relaxVisualR.position.set(divergence, 0, 0);
+      relaxVisualL.position.set(-divergence + offL.x, offL.y, 0);
+      relaxVisualR.position.set(divergence + offR.x, offR.y, 0);
       relaxHalo.scale.setScalar(haloScale);
     }
 
@@ -2117,7 +2165,7 @@
       mCtx.font = '800 20px sans-serif';
       mCtx.textAlign = 'center';
       mCtx.textBaseline = 'middle';
-      mCtx.fillText('v14.3', 378, 48);
+      mCtx.fillText('v14.4', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1';
       mCtx.font = '600 20px sans-serif';
@@ -2230,7 +2278,7 @@
       const isHeadWarn = headTurnedWarning && (state.mode === 'figure8' || state.mode === 'radar');
       const sig = [
         secInt, showBlinkBreak && state.mode !== 'relax', isHeadWarn,
-        state.mode, state.eyeMode, state.contrast, state.running,
+        state.mode, state.eyeMode, state.contrast, state.running, state.menuVisible,
         stats.streak, stats.hits, state.feedbackText, state.pinballSpeed,
         state.mode === 'gabor_zoom' ? `${gaborZoomState.angleIdx}_${gaborZoomState.dirLabel}_${gaborZoomState.currentDist.toFixed(1)}` : '',
         state.mode === 'relax' ? relaxPhaseText : ''
@@ -2265,14 +2313,19 @@
           gabor: 'Габор', gabor_zoom: 'Габор-Зум', pinball: 'Пинбол', relax: 'Релаксация'
         };
         const eyeNames = { right: 'Правый', left: 'Левый', both: 'Оба 50/50' };
-        let extra = state.running ? 'Идёт упражнение' : 'Пауза (жми A)';
+        let extra = state.running
+          ? (state.menuVisible && state.mode !== 'calibration' && state.mode !== 'relax'
+              ? 'Автопауза (меню открыто — жми B, чтобы продолжить)'
+              : 'Идёт упражнение')
+          : 'Пауза (жми A)';
+
         if (state.mode === 'relax') {
           extra = state.running ? relaxPhaseText : 'Нажми A для запуска релаксации';
-        } else if (state.mode === 'gabor_zoom') {
+        } else if (state.mode === 'gabor_zoom' && !(state.running && state.menuVisible)) {
           extra = `${gaborZoomState.dirLabel}   •   ${gaborZoomState.currentDist.toFixed(1)} м   •   Угол: ${GABOR_ANGLES[gaborZoomState.angleIdx]}° (Trigger — сменить)`;
-        } else if (state.mode === 'pinball') {
+        } else if (state.mode === 'pinball' && !(state.running && state.menuVisible)) {
           extra = `Серия: ${stats.streak}/3   •   Счёт: ${stats.hits}   •   Скорость: ${state.pinballSpeed}x` + (state.feedbackText ? `   •   ${state.feedbackText}` : '');
-        } else if (['shooter', 'wave', 'intercept', 'radar', 'gabor'].includes(state.mode)) {
+        } else if (['shooter', 'wave', 'intercept', 'radar', 'gabor'].includes(state.mode) && !(state.running && state.menuVisible)) {
           extra = `Серия: ${stats.streak}/3   •   Счёт: ${stats.hits}` + (state.feedbackText ? `   •   ${state.feedbackText}` : '');
         }
 
@@ -2585,9 +2638,11 @@
         setReticleLayerAll(0);
         reticleMat.color.setHex(0x00e5ff);
         reticleMat.opacity = 0.85;
+        reticleMat.transparent = true;
       } else {
         setReticleLayerAll(0);
         reticleMat.opacity = 0.0;
+        reticleMat.transparent = true;
       }
     }
 
@@ -2699,7 +2754,7 @@
 
       menuCursor.visible = false;
       rayLine.visible = false;
-      reticleGroup.visible = showReticleInMode && state.running;
+      reticleGroup.visible = showReticleInMode && state.running && !state.menuVisible;
       if (reticleGroup.visible) updateDynamicReticleDepth(dt);
       if (hoveredBtnId !== null) {
         hoveredBtnId = null;
@@ -2708,6 +2763,9 @@
     }
 
     function handleTrigger(ctrl) {
+      // Игнорируем левый курок, чтобы случайное нажатие не стреляло правым пистолетом и не штрафовало контраст
+      if (rightController && ctrl !== rightController) return;
+
       initAudio();
       tempMatrix.identity().extractRotation(ctrl.matrixWorld);
       raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
@@ -2729,6 +2787,8 @@
           }
           return;
         }
+        // При открытом меню игровые выстрелы заблокированы (автопауза)
+        return;
       }
 
       if (!state.running || (showBlinkBreak && state.mode !== 'relax')) return;
@@ -2777,7 +2837,14 @@
           const diff = interceptTarget.position.z - INTERCEPT_PLANE_Z;
           if (diff >= -INTERCEPT_BEFORE_TOL && diff <= INTERCEPT_AFTER_TOL) {
             flashPortal(0x10b981);
-            spawnExplosion(new THREE.Vector3(interceptTarget.position.x, interceptTarget.position.y - 0.05, interceptTarget.position.z), 0xe879f9, 20);
+            spawnExplosion(
+              new THREE.Vector3(
+                interceptGroup.position.x + interceptTarget.position.x,
+                interceptGroup.position.y + interceptTarget.position.y,
+                interceptGroup.position.z + interceptTarget.position.z
+              ),
+              0xe879f9, 20
+            );
             staircaseHit('Точно в портал!');
           } else if (diff < -INTERCEPT_BEFORE_TOL) {
             flashPortal(0xf59e0b);
@@ -2809,7 +2876,14 @@
           const item = gaborChoices.find(c => c.hitbox === hits[0].object);
           if (item && item.angleIdx === gaborState.targetAngleIdx) {
             flashGaborConsole(0x10b981);
-            spawnExplosion(new THREE.Vector3(item.holder.position.x, item.holder.position.y - 0.04, -1.96), 0x10b981);
+            spawnExplosion(
+              new THREE.Vector3(
+                gaborGroup.position.x + item.holder.position.x,
+                gaborGroup.position.y + item.holder.position.y,
+                gaborGroup.position.z + item.holder.position.z + 0.04
+              ),
+              0x10b981
+            );
             staircaseHit('Код совпал!');
           } else {
             flashGaborConsole(0xef4444);
@@ -2889,9 +2963,18 @@
       else if (newMode === 'intercept') spawnInterceptRing();
       else if (newMode === 'radar') scheduleNextRadarTarget();
       else if (newMode === 'gabor') spawnGaborRound();
-      else if (newMode === 'gabor_zoom') { gaborZoomState.time = 0; setGaborZoomAngle(0); }
+      else if (newMode === 'gabor_zoom') {
+        gaborZoomState.time = 0;
+        gaborZoomState.prevCos = 1;
+        setGaborZoomAngle(0);
+        updateGaborZoomPrism();
+      }
       else if (newMode === 'pinball') resetPinballBall();
-      else if (newMode === 'relax') relaxTime = 0;
+      else if (newMode === 'relax') {
+        relaxTime = 0;
+        blinkReminderTimer = 0;
+        showBlinkBreak = false;
+      }
 
       applyVisualSettings();
     }
@@ -2900,7 +2983,7 @@
       state.running = !state.running;
       if (state.running) {
         if (state.mode === 'shooter' && !shooterState.active) spawnShooterTarget();
-        if (state.mode === 'wave') spawnAllWaveTargets();
+        if (state.mode === 'wave' && !waveInitialized) spawnAllWaveTargets();
         if (state.mode === 'intercept' && !interceptState.active) spawnInterceptRing();
         if (state.mode === 'radar' && !radarState.active && !radarState.waitingReturn) scheduleNextRadarTarget();
         if (state.mode === 'gabor') spawnGaborRound();
@@ -2918,12 +3001,13 @@
       xrCam.getWorldDirection(headDir3D);
       headDir3D.normalize();
 
-      centerHeadDir.copy(headDir3D);
-
       const headFlat = headDir3D.clone();
       headFlat.y = 0;
       if (headFlat.lengthSq() < 0.001) headFlat.set(0, 0, -1);
       headFlat.normalize();
+
+      // Ось 3D-конуса 6.5° всегда совпадает с горизонтальной осью workspace
+      centerHeadDir.copy(headFlat);
 
       workspace.position.copy(headPos);
       workspace.rotation.set(0, Math.atan2(-headFlat.x, -headFlat.z), 0);
@@ -2947,36 +3031,58 @@
       menuMesh.visible = state.menuVisible;
 
       const c = state.eyeMode === 'both' ? 1.0 : (state.contrast / 100);
-      const offL = getPrismOffsetForEye(1);
-      const offR = getPrismOffsetForEye(2);
+      const offL = getPrismOffsetForEye(1, 2.0);
+      const offR = getPrismOffsetForEye(2, 2.0);
 
+      // Калибровка
       barLeft.position.set(offL.x, offL.y, 0);
       barRight.position.set(offR.x, offR.y, 0);
       if (state.eyeMode === 'right') {
         applyStrongEyeVisual(barLeftMat, 0x00e5ff, false);
-        barRightMat.color.setHex(0xff4040); barRightMat.opacity = 1.0;
+        applyFullEyeVisual(barRightMat, 0xff4040);
       } else if (state.eyeMode === 'left') {
-        barLeftMat.color.setHex(0x00e5ff); barLeftMat.opacity = 1.0;
+        applyFullEyeVisual(barLeftMat, 0x00e5ff);
         applyStrongEyeVisual(barRightMat, 0xff4040, false);
       } else {
-        barLeftMat.color.setHex(0x00e5ff); barLeftMat.opacity = 1.0;
-        barRightMat.color.setHex(0xff4040); barRightMat.opacity = 1.0;
+        applyFullEyeVisual(barLeftMat, 0x00e5ff);
+        applyFullEyeVisual(barRightMat, 0xff4040);
       }
 
+      // Восьмёрка (корректный контраст и в серой теме VR)
       fig8VisualL.position.set(offL.x, offL.y, 0);
       fig8VisualR.position.set(offR.x, offR.y, 0);
-      fig8LeftMat.opacity = (state.eyeMode === 'right') ? c : 1.0;
-      fig8ArcLMat.opacity = (state.eyeMode === 'right') ? Math.max(0.25, c) : 1.0;
-      fig8RightMat.opacity = (state.eyeMode === 'left') ? c : 1.0;
-      fig8ArcRMat.opacity = (state.eyeMode === 'left') ? Math.max(0.25, c) : 1.0;
+      if (state.eyeMode === 'right') {
+        applyStrongEyeVisual(fig8LeftMat, 0x10b981, false, 0x064e3b);
+        applyStrongEyeVisual(fig8ArcLMat, 0x00e5ff, false, null, 0.25);
+        applyFullEyeVisual(fig8RightMat, 0x10b981, 0x064e3b);
+        applyFullEyeVisual(fig8ArcRMat, 0xff4040);
+      } else if (state.eyeMode === 'left') {
+        applyFullEyeVisual(fig8LeftMat, 0x10b981, 0x064e3b);
+        applyFullEyeVisual(fig8ArcLMat, 0x00e5ff);
+        applyStrongEyeVisual(fig8RightMat, 0x10b981, false, 0x064e3b);
+        applyStrongEyeVisual(fig8ArcRMat, 0xff4040, false, null, 0.25);
+      } else {
+        applyFullEyeVisual(fig8LeftMat, 0x10b981, 0x064e3b);
+        applyFullEyeVisual(fig8ArcLMat, 0x00e5ff);
+        applyFullEyeVisual(fig8RightMat, 0x10b981, 0x064e3b);
+        applyFullEyeVisual(fig8ArcRMat, 0xff4040);
+      }
 
-      interceptRingL.position.set(offL.x, offL.y, 0);
-      interceptRingR.position.set(offR.x, offR.y, 0);
-      interceptMatL.opacity = (state.eyeMode === 'right') ? c : 1.0;
-      interceptMatR.opacity = (state.eyeMode === 'left') ? c : 1.0;
+      // 3D-перехват (корректный контраст и угловая призма по глубине)
+      updateInterceptPrism();
+      if (state.eyeMode === 'right') {
+        applyStrongEyeVisual(interceptMatL, 0xe879f9, false, 0x701a75);
+        applyFullEyeVisual(interceptMatR, 0xe879f9, 0x701a75);
+      } else if (state.eyeMode === 'left') {
+        applyFullEyeVisual(interceptMatL, 0xe879f9, 0x701a75);
+        applyStrongEyeVisual(interceptMatR, 0xe879f9, false, 0x701a75);
+      } else {
+        applyFullEyeVisual(interceptMatL, 0xe879f9, 0x701a75);
+        applyFullEyeVisual(interceptMatR, 0xe879f9, 0x701a75);
+      }
 
-      gaborZoomVisualL.position.set(offL.x, offL.y, 0);
-      gaborZoomVisualR.position.set(offR.x, offR.y, 0);
+      // Габор-Зум (подложка #808080, поэтому opacity корректно управляет контрастом Михельсона)
+      updateGaborZoomPrism();
       gaborZoomMatL.opacity = (state.eyeMode === 'right') ? c : 1.0;
       gaborZoomMatR.opacity = (state.eyeMode === 'left') ? c : 1.0;
 
@@ -2990,11 +3096,14 @@
 
     const prevButtons = { A: false, B: false, X: false, L3: false };
     let stickCooldown = 0;
+    let prismDirty = false;
+    let menuRedrawCooldown = 0;
 
     function pollGamepads(dt) {
       const session = renderer.xr.getSession();
       if (!session) return;
       stickCooldown = Math.max(0, stickCooldown - dt);
+      menuRedrawCooldown = Math.max(0, menuRedrawCooldown - dt);
 
       for (const source of session.inputSources) {
         const gp = source.gamepad;
@@ -3006,12 +3115,22 @@
           if (Math.abs(ax) > 0.25 || Math.abs(ay) > 0.25) {
             state.prismX = THREE.MathUtils.clamp(state.prismX + ax * dt * 0.08, -0.15, 0.15);
             state.prismY = THREE.MathUtils.clamp(state.prismY - ay * dt * 0.08, -0.15, 0.15);
+            prismDirty = true;
             applyVisualSettings();
+            if (state.menuVisible && menuRedrawCooldown <= 0) {
+              drawMenu();
+              menuRedrawCooldown = 0.065;
+            }
+          } else if (prismDirty) {
+            prismDirty = false;
+            saveState();
             if (state.menuVisible) drawMenu();
           }
+
           const l3 = gp.buttons[3]?.pressed || false;
           if (l3 && !prevButtons.L3) {
-            state.prismX = 0; state.prismY = 0; saveState(); sfx.click(); pulseHaptics('left', 0.3, 30);
+            state.prismX = 0; state.prismY = 0; prismDirty = false;
+            saveState(); sfx.click(); pulseHaptics('left', 0.3, 30);
             applyVisualSettings(); drawMenu();
           }
           prevButtons.L3 = l3;
@@ -3059,6 +3178,7 @@
             menuMesh.visible = state.menuVisible;
             updateReticleLayer();
             sfx.click(); pulseHaptics('right', 0.2, 20);
+            updateHUDIfChanged(true);
           }
           prevButtons.B = btnB;
         }
@@ -3102,14 +3222,25 @@
       }
 
       sessionSeconds += dt;
-      blinkReminderTimer += dt;
-      if (blinkReminderTimer >= 180 && !showBlinkBreak) {
-        showBlinkBreak = true; blinkReminderTimer = 0; sfx.warn();
-      } else if (showBlinkBreak && blinkReminderTimer >= 15) {
-        showBlinkBreak = false; blinkReminderTimer = 0;
+      const isActiveExercise = state.running && !state.menuVisible;
+
+      // Таймер перерыва на моргание идёт только во время активной тренировки (не в паузе/калибровке/релаксации)
+      if (showBlinkBreak) {
+        blinkReminderTimer += dt;
+        if (blinkReminderTimer >= 15) {
+          showBlinkBreak = false;
+          blinkReminderTimer = 0;
+        }
+      } else if (isActiveExercise && state.mode !== 'calibration' && state.mode !== 'relax') {
+        blinkReminderTimer += dt;
+        if (blinkReminderTimer >= 180) {
+          showBlinkBreak = true;
+          blinkReminderTimer = 0;
+          sfx.warn();
+        }
       }
 
-      if ((state.mode === 'figure8' || state.mode === 'radar') && state.running && !showBlinkBreak) {
+      if ((state.mode === 'figure8' || state.mode === 'radar') && isActiveExercise && !showBlinkBreak) {
         xrCam.getWorldDirection(_headDir3D);
         _headDir3D.normalize();
         headTurnedWarning = THREE.MathUtils.radToDeg(_headDir3D.angleTo(centerHeadDir)) > 6.5;
@@ -3117,12 +3248,12 @@
         headTurnedWarning = false;
       }
 
-      if (state.mode === 'figure8' && state.running && !showBlinkBreak && !headTurnedWarning) {
+      if (state.mode === 'figure8' && isActiveExercise && !showBlinkBreak && !headTurnedWarning) {
         fig8Time += dt * 1.05;
         fig8Holder.position.set(Math.sin(fig8Time) * 0.65, Math.sin(fig8Time * 2) * 0.28, 0);
       }
 
-      if (state.mode === 'shooter' && state.running && shooterState.active && !showBlinkBreak) {
+      if (state.mode === 'shooter' && isActiveExercise && shooterState.active && !showBlinkBreak) {
         shooterState.life += dt;
         targetHolder.position.addScaledVector(shooterState.vel, dt);
         if (Math.abs(targetHolder.position.x) > 0.78) shooterState.vel.x *= -1;
@@ -3139,7 +3270,7 @@
         }
       }
 
-      if (state.mode === 'wave' && state.running && !showBlinkBreak) {
+      if (state.mode === 'wave' && isActiveExercise && !showBlinkBreak) {
         waveTargets.forEach((slot, idx) => {
           slot.life += dt;
           slot.holder.position.addScaledVector(slot.vel, dt);
@@ -3156,10 +3287,11 @@
 
       if (state.mode === 'intercept') {
         updatePortalVisuals(dt);
-        if (state.running && interceptState.active && !showBlinkBreak) {
+        if (isActiveExercise && interceptState.active && !showBlinkBreak) {
           interceptTarget.position.z += interceptState.speed * dt;
           interceptRingL.rotation.z += dt * 0.9;
           interceptRingR.rotation.z += dt * 0.9;
+          updateInterceptPrism();
           if (interceptTarget.position.z > INTERCEPT_PLANE_Z + INTERCEPT_AFTER_TOL + 0.16) {
             flashPortal(0xef4444);
             staircaseMiss('Пропущено!');
@@ -3168,7 +3300,7 @@
         }
       }
 
-      if (state.mode === 'radar' && state.running && !showBlinkBreak && !headTurnedWarning) {
+      if (state.mode === 'radar' && isActiveExercise && !showBlinkBreak && !headTurnedWarning) {
         if (radarState.waitingReturn) {
           radarState.waitTimer -= dt;
           if (radarState.waitTimer <= 0) spawnRadarTarget();
@@ -3193,7 +3325,7 @@
         updateGaborZoom(dt);
       }
 
-      if (state.mode === 'pinball' && state.running && !showBlinkBreak) {
+      if (state.mode === 'pinball' && isActiveExercise && !showBlinkBreak) {
         updatePinball(dt);
       }
 
@@ -3250,6 +3382,14 @@
 
       renderer.setAnimationLoop(animate);
     }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (renderer && !renderer.xr.isPresenting) {
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+    });
 
     const statusEl = document.getElementById('status');
     const launchBtns = [
@@ -3317,7 +3457,9 @@
         applyVisualSettings();
         drawMenu();
         updateHUDIfChanged(true);
-        setTimeout(recenterWorkspace, 400);
+        setTimeout(() => {
+          if (activeSession === session) recenterWorkspace();
+        }, 400);
 
         session.addEventListener('end', () => {
           activeSession = null;
