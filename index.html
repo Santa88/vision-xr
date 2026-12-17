@@ -234,6 +234,11 @@
   <script type="module">
     import * as THREE from 'three';
 
+    window.addEventListener('error', (e) => {
+      const el = document.getElementById('status');
+      if (el) el.textContent = 'Ошибка скрипта: ' + (e.message || e.error);
+    });
+
     // =========================================================================
     // 1. ОПИСАНИЯ 12 РЕЖИМОВ
     // =========================================================================
@@ -1549,11 +1554,11 @@
     }
     rebuildAdaptiveGaborTextures();
     let gaborZoomTextures = [];
-    function rebuildGaborZoomTextures() {
+    function rebuildGaborZoomTextures(applyToMaterials = true) {
       gaborZoomTextures.forEach(t => t.dispose());
       const lvl = GABOR_ZOOM_LEVELS[state.gaborZoomLevel] || GABOR_ZOOM_LEVELS[1];
       gaborZoomTextures = GABOR_ANGLES.map(a => createPureGaborTexture(a, lvl.freq, 1.0));
-      if (typeof gaborZoomMatL !== 'undefined' && gaborZoomMatL && gaborZoomMatR) {
+      if (applyToMaterials) {
         const tex = gaborZoomTextures[gaborZoomState.angleIdx % 4];
         gaborZoomMatL.map = tex;
         gaborZoomMatR.map = tex;
@@ -1561,7 +1566,7 @@
         gaborZoomMatR.needsUpdate = true;
       }
     }
-    rebuildGaborZoomTextures();
+    rebuildGaborZoomTextures(false);
 
     // =========================================================================
     // 11.1. МОДУЛЬ 6: 3D-КОНСОЛЬ «НЕЙРО-ДЕКОДЕР» ГАБОРА (АДАПТИВНЫЙ POLAT)
