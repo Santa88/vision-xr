@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v15.0 (WebXR Clinical Suite)</title>
+  <title>Quest 3 Vision Trainer v15.1 (WebXR Clinical Suite)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -155,7 +155,7 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v15.0</h1>
+  <h1>Vision Trainer XR v15.1</h1>
   <span class="badge">12 модулей • Адаптивный Габор • RDS Стерео-тест ″ • Вергенция BO/BI • Фликер • Дневник</span>
   <p class="lead">Клинический дихоптический тренажёр для Meta Quest 3: линейно-фотометрический Габор с адаптацией частоты (cpd) и контраста, случайноточечный тест стереоостроты в угловых секундах, лестница фузионных резервов BO/BI, антисупрессионный фликер, выбор ведущей руки и дневник прогресса.</p>
 
@@ -224,7 +224,7 @@
     <h3>Управление контроллерами Quest 3</h3>
     <ul>
       <li><b>Неведущий стик</b> — сдвиг призмы (X / Y, в см и диоптриях Δ с автосохранением), <b>нажатие стика</b> — сброс</li>
-      <li><b>Ведущий стик (вверх/вниз)</b> — контраст сильного глаза (10%–100%); <b>влево/вправо в Пинболе</b> — скорость (0.6x–1.8x)</li>
+      <li><b>Ведущий стик (вверх/вниз)</b> — контраст сильного глаза (10%–100%); <b>влево/вправо</b> — скорость Пинбола / частота (cpd) в Габор-Зуме / выбор BO↔BI в Вергенции</li>
       <li><b>Ведущий курок (Trigger)</b> — выстрел / выбор в Стерео / фиксация разрыва в Вергенции / смена угла в Габор-Зуме / клик по меню</li>
       <li><b>Боковой хват (Grip, любой)</b> — центровка сцены под текущее положение головы</li>
       <li><b>B / Y</b> — показать/скрыть 3D-меню (автопауза) &nbsp;|&nbsp; <b>A / X (на ведущей руке)</b> — старт/пауза &nbsp;|&nbsp; <b>кнопка на неведущей руке</b> — выбор глаза</li>
@@ -267,8 +267,8 @@
         text: 'Линейно-фотометрический Габор (нулевой DC на #808080). 3 точных совпадения подряд повышают сложность: растёт пространственная частота (cpd) и снижается контраст самих решёток. Ошибка откатывает уровень на шаг назад.'
       },
       gabor_zoom: {
-        title: 'ГАБОР-ЗУМ — квантовый портал глубины (2–4 мин)',
-        text: 'Чистая решётка Габора плавно ходит по 3D-порталу от 0.85 м до 6.5 м с угловой компенсацией призмы. Сверху голубая дуга (левый глаз), снизу красная (правый) — следи, чтобы обе дуги оставались видимы на любой дистанции.'
+        title: 'ГАБОР-ЗУМ — портал глубины + уровни частоты cpd (2–4 мин)',
+        text: 'Решётка Габора ходит от 0.85 м до 6.5 м с угловой призмой и 6 уровнями пространственной частоты (cpd). Ведущий стик влево/вправо меняет уровень частоты, Trigger — угол решётки. Следи, чтобы обе дуги (верх/низ) оставались видимы.'
       },
       pinball: {
         title: 'ПИНБОЛ — неоновый стол с антизалипанием (3–5 мин)',
@@ -283,8 +283,8 @@
         text: 'Без монокулярных контуров: один из 4 кругов (верх, низ, лево, право) выступает вперёд ТОЛЬКО при бинокулярном стереозрении. Наведи прицел на выступающий сектор и жми Trigger. Лестница 2-вверх/1-вниз: от 440″ до 44″.'
       },
       vergence: {
-        title: 'ВЕРГЕНЦИЯ BO / BI — тренировка фузионных резервов Δ (3–4 мин)',
-        text: 'Удерживай кольца и крест слитыми в один чёткий образ, пока нагрузка плавно растёт (BO — сведение, BI — разведение). Как только двоится или пропала одна дуга — жми Trigger (Разрыв). Когда при возврате снова сольётся — жми Trigger (Восстановление).'
+        title: 'ВЕРГЕНЦИЯ 3D BO / BI — объёмные кольца и резервы до 45Δ (3–4 мин)',
+        text: 'Объёмные 3D-кольца выдвигаются к тебе конусом при конвергенции (BO, до 45Δ) и уходят тоннелем вдаль при дивергенции (BI, до 24Δ). Контроль супрессии: жёлтые L (слева), R (справа) и риски | сверху/снизу должны быть видны одновременно. Trigger фиксирует Разрыв и Восстановление; ведущий стик влево/вправо меняет BO/BI.'
       }
     };
 
@@ -317,6 +317,16 @@
       { freq: 23.0, contrast: 0.16, cpd: 2.88 }
     ];
 
+    // Уровни пространственной частоты для Габор-Зума (патч 0.50 м; реальные cpd пересчитываются от дистанции)
+    const GABOR_ZOOM_LEVELS = [
+      { freq: 4.5,  label: 'Ур.1' },
+      { freq: 6.5,  label: 'Ур.2' },
+      { freq: 9.0,  label: 'Ур.3' },
+      { freq: 12.0, label: 'Ур.4' },
+      { freq: 16.0, label: 'Ур.5' },
+      { freq: 20.0, label: 'Ур.6' }
+    ];
+
     // Уровни случайноточечной стереоостроты (RDS): полотно 0.44 м на 2.0 м = 45194″, 1024px => 44.1″/px
     const STEREO_LEVELS = [
       { shiftPx: 10, arcsec: 440 },
@@ -347,6 +357,7 @@
       bestContrast: 50,
       gaborLevel: 0,
       bestGaborLevel: 0,
+      gaborZoomLevel: 1,
       bestStereoArcsec: null,
       bestVergenceBO: null,
       bestVergenceBI: null,
@@ -375,6 +386,7 @@
         state.bestContrast = saved.bestContrast ?? 50;
         state.gaborLevel = Math.max(0, Math.min(GABOR_LEVELS.length - 1, saved.gaborLevel ?? 0));
         state.bestGaborLevel = Math.max(0, Math.min(GABOR_LEVELS.length - 1, saved.bestGaborLevel ?? 0));
+        state.gaborZoomLevel = Math.max(0, Math.min(GABOR_ZOOM_LEVELS.length - 1, saved.gaborZoomLevel ?? 1));
         state.bestStereoArcsec = saved.bestStereoArcsec ?? null;
         state.bestVergenceBO = saved.bestVergenceBO ?? null;
         state.bestVergenceBI = saved.bestVergenceBI ?? null;
@@ -396,6 +408,7 @@
           bestContrast: state.bestContrast,
           gaborLevel: state.gaborLevel,
           bestGaborLevel: state.bestGaborLevel,
+          gaborZoomLevel: state.gaborZoomLevel,
           bestStereoArcsec: state.bestStereoArcsec,
           bestVergenceBO: state.bestVergenceBO,
           bestVergenceBI: state.bestVergenceBI
@@ -1535,7 +1548,20 @@
       gaborTextures = GABOR_ANGLES.map(a => createPureGaborTexture(a, lvl.freq, lvl.contrast));
     }
     rebuildAdaptiveGaborTextures();
-    const gaborZoomTextures = GABOR_ANGLES.map(a => createPureGaborTexture(a, 6.5, 1.0));
+    let gaborZoomTextures = [];
+    function rebuildGaborZoomTextures() {
+      gaborZoomTextures.forEach(t => t.dispose());
+      const lvl = GABOR_ZOOM_LEVELS[state.gaborZoomLevel] || GABOR_ZOOM_LEVELS[1];
+      gaborZoomTextures = GABOR_ANGLES.map(a => createPureGaborTexture(a, lvl.freq, 1.0));
+      if (typeof gaborZoomMatL !== 'undefined' && gaborZoomMatL && gaborZoomMatR) {
+        const tex = gaborZoomTextures[gaborZoomState.angleIdx % 4];
+        gaborZoomMatL.map = tex;
+        gaborZoomMatR.map = tex;
+        gaborZoomMatL.needsUpdate = true;
+        gaborZoomMatR.needsUpdate = true;
+      }
+    }
+    rebuildGaborZoomTextures();
 
     // =========================================================================
     // 11.1. МОДУЛЬ 6: 3D-КОНСОЛЬ «НЕЙРО-ДЕКОДЕР» ГАБОРА (АДАПТИВНЫЙ POLAT)
@@ -2133,61 +2159,141 @@
     }
 
     // =========================================================================
-    // 13.2. МОДУЛЬ 11: «ВЕРГЕНЦИЯ BO / BI» — ФУЗИОННЫЕ РЕЗЕРВЫ Δ
+    // 13.2. МОДУЛЬ 11: «ВЕРГЕНЦИЯ 3D BO / BI» — ОБЪЁМНЫЕ КОЛЬЦА И РЕЗЕРВЫ Δ
     // =========================================================================
     const vergenceGroup = new THREE.Group();
     vergenceGroup.position.set(0, 0, -2.0);
     workspace.add(vergenceGroup);
 
-    const vergVisualL = new THREE.Group();
-    const vergVisualR = new THREE.Group();
-    vergenceGroup.add(vergVisualL, vergVisualR);
-
-    function buildVergenceStimulus(isLeft) {
-      const g = new THREE.Group();
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, fog: false });
-      g.add(
-        new THREE.Mesh(new THREE.RingGeometry(0.14, 0.165, 48), ringMat),
-        new THREE.Mesh(new THREE.RingGeometry(0.065, 0.085, 36), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, fog: false })),
-        new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.11, 0.005), ringMat),
-        new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.005), ringMat)
+    function createVergenceLetterSprite(charText) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '900 92px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(charText, 64, 68);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.Mesh(
+        new THREE.PlaneGeometry(0.068, 0.068),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, fog: false })
       );
-      // Нониус-дуга контроля супрессии (верх = левый, низ = правый)
-      const arc = new THREE.Mesh(
-        new THREE.RingGeometry(0.19, 0.215, 32, 1, isLeft ? 0.35 : Math.PI + 0.35, Math.PI - 0.7),
-        new THREE.MeshBasicMaterial({ color: isLeft ? 0x00e5ff : 0xff4040, side: THREE.DoubleSide, fog: false })
-      );
-      g.add(arc);
-      g.traverse(o => o.layers.set(isLeft ? 1 : 2));
-      return g;
     }
 
-    vergVisualL.add(buildVergenceStimulus(true));
-    vergVisualR.add(buildVergenceStimulus(false));
+    function buildVergenceStimulus(isLeft) {
+      const root = new THREE.Group();
+
+      // Объёмные 3D-кольца (TorusGeometry) как в клиническом вектографе:
+      // Белое внешнее -> Голубое среднее -> Зелёное внутреннее -> Светящаяся точка в центре
+      const matWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0x94a3b8, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.2, fog: false });
+      const matCyan  = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.22, metalness: 0.25, fog: false });
+      const matGreen = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.85, roughness: 0.22, metalness: 0.25, fog: false });
+      const matDot   = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe2e8f0, emissiveIntensity: 0.9, roughness: 0.15, fog: false });
+      const matGold  = new THREE.MeshBasicMaterial({ color: 0xf59e0b, fog: false });
+
+      const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.011, 20, 64), matWhite);
+      const ringMid   = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.010, 20, 56), matCyan);
+      const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.009, 18, 48), matGreen);
+      const centerDot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 18, 18), matDot);
+
+      // Тонкие 3D-направляющие лучи между внешним и внутренним кольцом усиливают ощущение тоннеля/конуса
+      const struts = [];
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const strut = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0022, 0.0022, 1.0, 8),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, fog: false })
+        );
+        root.add(strut);
+        struts.push({ mesh: strut, angle: a });
+      }
+
+      // Жёлтые маркеры контроля супрессии (как на клиническом тесте):
+      // Левый глаз: буква L слева (9 часов) и риска | сверху (12 часов)
+      // Правый глаз: буква R справа (3 часа) и риска | снизу (6 часов)
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.052, 0.010), matGold);
+      tick.position.set(0, isLeft ? 0.295 : -0.295, 0);
+
+      const letter = createVergenceLetterSprite(isLeft ? 'L' : 'R');
+      letter.position.set(isLeft ? -0.305 : 0.305, 0, 0);
+
+      root.add(ringOuter, ringMid, ringInner, centerDot, tick, letter);
+      root.traverse(o => o.layers.set(isLeft ? 1 : 2));
+      return { root, ringOuter, ringMid, ringInner, centerDot, struts };
+    }
+
+    const vergStimL = buildVergenceStimulus(true);
+    const vergStimR = buildVergenceStimulus(false);
+    vergenceGroup.add(vergStimL.root, vergStimR.root);
 
     const vergenceState = {
-      dir: 'BO', // 'BO' (сведение, Base-Out) или 'BI' (разведение, Base-In)
+      dir: 'BO', // 'BO' (сведение/приближение) или 'BI' (разведение/удаление)
       phase: 'ramp_up', // 'ramp_up' -> ждём Trigger (Разрыв), 'ramp_down' -> ждём Trigger (Восстановление)
       demandDelta: 0,
       lastBreakBO: null, lastRecBO: null,
       lastBreakBI: null, lastRecBI: null
     };
 
+    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vMid = new THREE.Vector3(), _vDir = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0);
+    function positionVergenceStruts(stim, zOuter, zInner) {
+      stim.struts.forEach(s => {
+        _vA.set(Math.cos(s.angle) * 0.245, Math.sin(s.angle) * 0.245, zOuter);
+        _vB.set(Math.cos(s.angle) * 0.082, Math.sin(s.angle) * 0.082, zInner);
+        _vMid.addVectors(_vA, _vB).multiplyScalar(0.5);
+        _vDir.subVectors(_vB, _vA);
+        const len = _vDir.length();
+        s.mesh.position.copy(_vMid);
+        s.mesh.scale.set(1, Math.max(0.001, len), 1);
+        s.mesh.quaternion.setFromUnitVectors(_vUp, _vDir.normalize());
+      });
+    }
+
     function updateVergenceVisuals() {
-      // На дистанции 2.0 м: 1Δ = 0.02 м суммарного сдвига (по 0.01 м на каждый глаз)
-      // BO (сведение): левое изображение сдвигается ВПРАВО (+), правое ВЛЕВО (-)
-      // BI (разведение): левое ВЛЕВО (-), правое ВПРАВО (+)
-      const sign = vergenceState.dir === 'BO' ? 1 : -1;
+      // На дистанции 2.0 м: 1Δ = 0.02 м суммарного бинокулярного сдвига (по 0.01 м на глаз)
+      // BO (конвергенция): левый образ сдвигается ВПРАВО (+), правый ВЛЕВО (-) -> глаза сводятся, кольца выдвигаются конусом НА пользователя!
+      // BI (дивергенция): левый ВЛЕВО (-), правый ВПРАВО (+) -> глаза разводятся, кольца уходят тоннелем ВДАЛЬ!
+      const isBO = (vergenceState.dir === 'BO');
+      const sign = isBO ? 1 : -1;
       const halfShift = vergenceState.demandDelta * 0.01 * sign;
+      const maxD = isBO ? 45.0 : 24.0;
+      const depthNorm = 0.22 + 0.78 * Math.min(1, vergenceState.demandDelta / maxD);
+
+      // Телескопический 3D-объём колец по Z + реальная стереодиспаратность между кольцами
+      const zMid   = isBO ? (0.18 * depthNorm) : (-0.30 * depthNorm);
+      const zInner = isBO ? (0.36 * depthNorm) : (-0.62 * depthNorm);
+      const zDot   = isBO ? (0.48 * depthNorm) : (-0.82 * depthNorm);
+
+      // Небольшой дополнительный стереосдвиг внутренних колец усиливает эффект объёма даже при малых Δ
+      const stereoStep = (isBO ? 0.014 : -0.014) * depthNorm;
+
       const offL = getPrismOffsetForEye(1, 2.0);
       const offR = getPrismOffsetForEye(2, 2.0);
-      vergVisualL.position.set(halfShift + offL.x, offL.y, 0);
-      vergVisualR.position.set(-halfShift + offR.x, offR.y, 0);
+
+      vergStimL.root.position.set(halfShift + offL.x, offL.y, 0);
+      vergStimR.root.position.set(-halfShift + offR.x, offR.y, 0);
+
+      vergStimL.ringOuter.position.set(0, 0, 0);
+      vergStimR.ringOuter.position.set(0, 0, 0);
+
+      vergStimL.ringMid.position.set(stereoStep, 0, zMid);
+      vergStimR.ringMid.position.set(-stereoStep, 0, zMid);
+
+      vergStimL.ringInner.position.set(stereoStep * 2.0, 0, zInner);
+      vergStimR.ringInner.position.set(-stereoStep * 2.0, 0, zInner);
+
+      vergStimL.centerDot.position.set(stereoStep * 2.6, 0, zDot);
+      vergStimR.centerDot.position.set(-stereoStep * 2.6, 0, zDot);
+
+      positionVergenceStruts(vergStimL, 0, zInner);
+      positionVergenceStruts(vergStimR, 0, zInner);
     }
 
     function updateVergence(dt) {
-      const rate = vergenceState.dir === 'BO' ? 0.55 : 0.38; // Δ/с
-      const maxDelta = vergenceState.dir === 'BO' ? 28.0 : 14.0;
+      const rate = vergenceState.dir === 'BO' ? 0.90 : 0.60; // Δ/с
+      const maxDelta = vergenceState.dir === 'BO' ? 45.0 : 24.0;
       if (vergenceState.phase === 'ramp_up') {
         vergenceState.demandDelta = Math.min(maxDelta, vergenceState.demandDelta + rate * dt);
         if (vergenceState.demandDelta >= maxDelta) {
@@ -2196,12 +2302,12 @@
           sfx.levelUp();
         }
       } else {
-        vergenceState.demandDelta = Math.max(0, vergenceState.demandDelta - rate * 1.15 * dt);
+        vergenceState.demandDelta = Math.max(0, vergenceState.demandDelta - rate * 1.25 * dt);
         if (vergenceState.demandDelta <= 0.05) {
           vergenceState.demandDelta = 0;
           vergenceState.phase = 'ramp_up';
           vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
-          state.feedbackText = `Смена на ${vergenceState.dir === 'BO' ? 'BO (сведение)' : 'BI (разведение)'}`;
+          state.feedbackText = `Смена на ${vergenceState.dir === 'BO' ? 'BO (конус к себе)' : 'BI (тоннель вдаль)'}`;
           sfx.click();
         }
       }
@@ -2342,7 +2448,7 @@
 
       drawRoundedRect(mCtx, 336, 33, 84, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
       mCtx.fillStyle = '#7dd3fc'; mCtx.font = '800 20px sans-serif'; mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
-      mCtx.fillText('v15.0', 378, 48);
+      mCtx.fillText('v15.1', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1'; mCtx.font = '600 19px sans-serif'; mCtx.textAlign = 'right';
       mCtx.fillText('B / Y — скрыть или показать меню (автопауза)', 1000, 50);
@@ -2350,7 +2456,9 @@
       menuButtons.forEach(btn => {
         let label = btn.label;
         if (btn.id === 'cycle_gun') label = GUN_NAMES[state.gunType];
-        if (btn.id === 'pinball_speed') label = `Пинб: ${state.pinballSpeed}x`;
+        if (btn.id === 'pinball_speed') label = state.mode === 'gabor_zoom'
+          ? `Зум: ${GABOR_ZOOM_LEVELS[state.gaborZoomLevel].label}/${GABOR_ZOOM_LEVELS.length}`
+          : `Пинб: ${state.pinballSpeed}x`;
         if (btn.id === 'vr_theme') label = state.vrTheme === 'grey' ? 'VR: Серый' : 'VR: Космос';
         if (btn.id === 'cycle_flicker') label = state.flickerHz ? `Фликер: ${state.flickerHz}Гц` : 'Фликер: Выкл';
         if (btn.id === 'toggle_hand') label = state.dominantHand === 'right' ? 'Рука: Прав.' : 'Рука: Лев.';
@@ -2437,7 +2545,7 @@
         state.mode, state.eyeMode, state.contrast, state.running, state.menuVisible,
         state.flickerHz, state.gaborLevel, stereoState.levelIdx,
         stats.streak, stats.hits, state.feedbackText, state.pinballSpeed,
-        state.mode === 'gabor_zoom' ? `${gaborZoomState.angleIdx}_${gaborZoomState.dirLabel}_${gaborZoomState.currentDist.toFixed(1)}` : '',
+        state.mode === 'gabor_zoom' ? `${state.gaborZoomLevel}_${gaborZoomState.angleIdx}_${gaborZoomState.dirLabel}_${gaborZoomState.currentDist.toFixed(1)}` : '',
         state.mode === 'relax' ? relaxPhaseText : '',
         state.mode === 'vergence' ? `${vergenceState.dir}_${vergenceState.phase}_${vergenceState.demandDelta.toFixed(1)}` : ''
       ].join('|');
@@ -2478,10 +2586,13 @@
             const sl = STEREO_LEVELS[stereoState.levelIdx];
             extra = `Текущий тест: ${sl.arcsec}″  •  Рекорд: ${state.bestStereoArcsec ? state.bestStereoArcsec + '″' : '—'}` + (state.feedbackText ? `  •  ${state.feedbackText}` : '');
           } else if (state.mode === 'vergence') {
-            const ph = vergenceState.phase === 'ramp_up' ? 'Жми Trigger при ДВОЕНИИ' : 'Жми Trigger при СЛИЯНИИ';
-            extra = `${vergenceState.dir === 'BO' ? 'BO (сведение)' : 'BI (разведение)'}: ${vergenceState.demandDelta.toFixed(1)}Δ  •  ${ph}`;
+            const ph = vergenceState.phase === 'ramp_up' ? 'Trigger при ДВОЕНИИ/пропаже L|R' : 'Trigger при СЛИЯНИИ';
+            extra = `${vergenceState.dir === 'BO' ? 'BO (конус к себе)' : 'BI (тоннель вдаль)'}: ${vergenceState.demandDelta.toFixed(1)}Δ  •  ${ph}`;
           } else if (state.mode === 'gabor_zoom') {
-            extra = `${gaborZoomState.dirLabel}  •  ${gaborZoomState.currentDist.toFixed(1)} м  •  Угол: ${GABOR_ANGLES[gaborZoomState.angleIdx]}°`;
+            const gzLvl = GABOR_ZOOM_LEVELS[state.gaborZoomLevel] || GABOR_ZOOM_LEVELS[1];
+            const angDeg = 2 * THREE.MathUtils.radToDeg(Math.atan(0.25 / Math.max(0.5, gaborZoomState.currentDist)));
+            const liveCpd = (gzLvl.freq / angDeg).toFixed(2);
+            extra = `${gzLvl.label}/${GABOR_ZOOM_LEVELS.length} (${liveCpd} cpd)  •  ${gaborZoomState.currentDist.toFixed(1)} м  •  ${GABOR_ANGLES[gaborZoomState.angleIdx]}° (Стик ◄► — частота)`;
           } else if (state.mode === 'pinball') {
             extra = `Серия: ${stats.streak}/3  •  Счёт: ${stats.hits}  •  Скорость: ${state.pinballSpeed}x` + (state.feedbackText ? `  •  ${state.feedbackText}` : '');
           } else if (['shooter', 'wave', 'intercept', 'radar'].includes(state.mode)) {
@@ -2925,7 +3036,15 @@
         if (state.mode === 'vergence') updateVergenceVisuals();
       } else if (id === 'vr_theme') { state.vrTheme = (state.vrTheme === 'grey') ? 'space' : 'grey'; saveState(); applyVRTheme(); }
       else if (id === 'cycle_gun') { state.gunType = GUN_ORDER[(GUN_ORDER.indexOf(state.gunType) + 1) % GUN_ORDER.length]; saveState(); }
-      else if (id === 'pinball_speed') cyclePinballSpeed(1);
+      else if (id === 'pinball_speed') {
+        if (state.mode === 'gabor_zoom') {
+          state.gaborZoomLevel = (state.gaborZoomLevel + 1) % GABOR_ZOOM_LEVELS.length;
+          saveState();
+          rebuildGaborZoomTextures();
+        } else {
+          cyclePinballSpeed(1);
+        }
+      }
       else if (id === 'cycle_flicker') {
         const idx = FLICKER_MODES.indexOf(state.flickerHz);
         state.flickerHz = FLICKER_MODES[(idx + 1) % FLICKER_MODES.length];
@@ -3129,6 +3248,19 @@
             cyclePinballSpeed(ax > 0 ? 1 : -1);
             stickCooldown = 0.25; sfx.click(); pulseHaptics('dominant', 0.2, 20);
             drawMenu(); updateHUDIfChanged(true);
+          } else if (state.mode === 'gabor_zoom' && Math.abs(ax) > 0.6 && stickCooldown <= 0) {
+            state.gaborZoomLevel = THREE.MathUtils.clamp(state.gaborZoomLevel + (ax > 0 ? 1 : -1), 0, GABOR_ZOOM_LEVELS.length - 1);
+            saveState();
+            rebuildGaborZoomTextures();
+            stickCooldown = 0.25; sfx.click(); pulseHaptics('dominant', 0.22, 25);
+            drawMenu(); updateHUDIfChanged(true);
+          } else if (state.mode === 'vergence' && Math.abs(ax) > 0.65 && stickCooldown <= 0) {
+            vergenceState.dir = (ax > 0) ? 'BI' : 'BO';
+            vergenceState.demandDelta = 0;
+            vergenceState.phase = 'ramp_up';
+            updateVergenceVisuals();
+            stickCooldown = 0.35; sfx.click(); pulseHaptics('dominant', 0.22, 25);
+            updateHUDIfChanged(true);
           }
 
           const btnA = gp.buttons[4]?.pressed || false;
